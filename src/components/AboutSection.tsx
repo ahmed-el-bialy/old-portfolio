@@ -8,15 +8,24 @@ import { RevealOnScroll, StaggerGroup, StaggerItem } from './RevealOnScroll';
 import { useLanguage } from '../context/LanguageContext';
 
 interface AboutSectionProps {
+  avatarUrl?: string;
   onExploreExperience?: () => void;
 }
 
-export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreExperience }) => {
+export const AboutSection: React.FC<AboutSectionProps> = ({
+  avatarUrl,
+  onExploreExperience,
+}) => {
   const { lang, dir } = useLanguage();
   const aboutFieldRef = useRef<HTMLElement>(null);
   const [tapCount, setTapCount] = useState(0);
   const [eggTriggered, setEggTriggered] = useState(false);
+  const [avatarFailedRemote, setAvatarFailedRemote] = useState(false);
   const eggTimerRef = useRef<number | null>(null);
+  const resolvedAvatarSrc =
+    !avatarFailedRemote
+      ? avatarUrl || AHMED_PROFILE.avatarUrl
+      : AHMED_PROFILE.avatarLocalUrl || AHMED_PROFILE.avatarUrl;
 
   useEffect(() => {
     return () => {
@@ -128,10 +137,15 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreExperience 
               >
                 <span className="block w-full h-full rounded-[13px] overflow-hidden bg-[#161e31]">
                   <ImageWithSkeleton
-                    src={AHMED_PROFILE.avatarLocalUrl || AHMED_PROFILE.avatarUrl}
+                    src={resolvedAvatarSrc}
                     alt={AHMED_CONFIG.name[lang]}
                     loading="eager"
                     fetchPriority="high"
+                    onLoadError={() => {
+                      if (!avatarFailedRemote && AHMED_PROFILE.avatarLocalUrl) {
+                        setAvatarFailedRemote(true);
+                      }
+                    }}
                     className="w-full h-full object-cover"
                   />
                 </span>

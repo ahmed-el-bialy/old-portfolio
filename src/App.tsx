@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense, useCallback, useMemo } from 'react';
 import { flushSync } from 'react-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -178,6 +178,7 @@ export default function App() {
   }, [heroInspectedProject, mountedModals.project]);
   const [liveRepoCount, setLiveRepoCount] = useState<number>(13);
   const [liveRepos, setLiveRepos] = useState<GitHubRepo[]>([]);
+  const [liveAvatarUrl, setLiveAvatarUrl] = useState<string>(DEFAULT_PROFILE.avatarUrl);
   const [storeDataFallback, setStoreDataFallback] = useState<boolean>(false);
   const [liveCvData, setLiveCvData] = useState<ParsedProfileData | null>(null);
   const [isRefreshingCv, setIsRefreshingCv] = useState<boolean>(false);
@@ -194,7 +195,13 @@ export default function App() {
     return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
 
-  const profile = DEFAULT_PROFILE;
+  const profile = useMemo(
+    () => ({
+      ...DEFAULT_PROFILE,
+      avatarUrl: liveAvatarUrl || DEFAULT_PROFILE.avatarUrl,
+    }),
+    [liveAvatarUrl]
+  );
 
   const openBookingModal = (type: MeetingType | null = null) => {
     setBookingInitialType(type);
@@ -318,6 +325,9 @@ export default function App() {
         setLiveRepos(mapped.repos);
         setLiveRepoCount(mapped.repoCount);
       }
+      if (fresh?.stats?.avatar_url) {
+        setLiveAvatarUrl(fresh.stats.avatar_url);
+      }
       setStoreDataFallback(mapped.hasFallback);
       if (parsedCv) {
         setLiveCvData(parsedCv);
@@ -360,15 +370,14 @@ export default function App() {
     setShowInitialSplash(false);
   }, []);
 
-  // Pre-warm primary Hero portrait & showcase cover during initial load
+  // Pre-warm primary live GitHub portrait & showcase cover during initial load
   useEffect(() => {
     const revioFirst = VERIFIED_REPO_SCREENSHOTS.Revio?.[0];
     preloadImageUrls([
-      ...(DEFAULT_PROFILE.avatarLocalUrl ? [DEFAULT_PROFILE.avatarLocalUrl] : []),
-      DEFAULT_PROFILE.avatarUrl,
+      liveAvatarUrl || DEFAULT_PROFILE.avatarUrl,
       ...(revioFirst ? [revioFirst] : []),
     ]);
-  }, []);
+  }, [liveAvatarUrl]);
 
   // Keep Egypt local time fresh
   useEffect(() => {
@@ -556,6 +565,9 @@ export default function App() {
           if (mapped.repos.length > 0) {
             setLiveRepos(mapped.repos);
             setLiveRepoCount(mapped.repoCount);
+          }
+          if (cached?.stats?.avatar_url) {
+            setLiveAvatarUrl(cached.stats.avatar_url);
           }
           setStoreDataFallback(mapped.hasFallback);
         } catch {
@@ -866,7 +878,10 @@ export default function App() {
               onRetryStoreSync={handleManualRefresh}
             />
 
-            <AboutSection onExploreExperience={() => handleNavigate('experience')} />
+            <AboutSection
+              avatarUrl={profile.avatarUrl}
+              onExploreExperience={() => handleNavigate('experience')}
+            />
 
             <ProjectsSection
               currentGithubUser={profile.githubUsername}

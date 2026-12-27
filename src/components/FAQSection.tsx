@@ -74,7 +74,7 @@ export const FAQSection: React.FC = () => {
   return (
     <section
       id="faq"
-      className="scroll-mt-24 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 border-t border-slate-200/80 dark:border-white/8 w-full"
+      className="scroll-mt-24 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-200/80 dark:border-white/8 w-full"
     >
       <RevealOnScroll className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
         <div className="text-xs font-mono font-semibold text-[#0369a1] dark:text-[#38bdf8] mb-2">

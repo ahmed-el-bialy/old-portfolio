@@ -124,7 +124,8 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
   const [[screenIndex, screenDirection], setScreenState] = useState<[number, number]>([0, 1]);
   const [videoModalState, setVideoModalState] = useState<{
     projectName: string;
-    videoUrl: string;
+    videoUrl?: string;
+    playlistUrl?: string;
   } | null>(null);
   const [hasOpenedVideoModal, setHasOpenedVideoModal] = useState(false);
   const [isLandscapeScreen, setIsLandscapeScreen] = useState(false);
@@ -318,6 +319,7 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
 
   const demoVideoUrl =
     resolvedLinks.demoVideoUrl || activeProject.links?.liveDemoUrl || activeProject.links?.demoVideoUrl;
+  const playlistVideoUrl = resolvedLinks.playlistUrl || activeProject.links?.playlistUrl;
   const playUrl = resolvedLinks.googlePlayUrl || activeProject.links?.googlePlay;
 
   const handleSelectApp = (repoName: string) => {
@@ -398,83 +400,83 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
 
   return (
     <TiltCard
-      maxTilt={2.5}
-      glareOpacity={0.07}
-      className="card-shimmer overflow-hidden w-full h-full flex flex-col justify-between rounded-3xl border border-slate-200/90 dark:border-white/[0.1] hover:border-[#0284ff]/40 bg-white/95 dark:bg-[#0f1117]/88 backdrop-blur-xl p-4 sm:p-6 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 transition-colors"
+      maxTilt={1.8}
+      glareOpacity={0.06}
+      className="card-shimmer overflow-hidden w-full flex flex-col justify-between rounded-3xl border border-slate-200/90 dark:border-white/[0.1] hover:border-[#0284ff]/40 bg-white/95 dark:bg-[#0f1117]/88 backdrop-blur-xl p-5 sm:p-7 lg:p-9 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 transition-colors"
     >
       {/* Interactive Multi-App Switcher Header */}
-      <div className="space-y-3 pb-3.5 border-b border-slate-200/80 dark:border-white/8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Smartphone size={16} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
-            <span className="font-display text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate tracking-tight">
-              {activeProject.name}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 pb-4 sm:pb-5 border-b border-slate-200/80 dark:border-white/8">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <Smartphone size={17} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
+          <span className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white truncate tracking-tight">
+            {activeProject.name}
+          </span>
+          {isRevio && revioPlayStats?.downloads && (
+            <span className="font-display text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap tabular-nums">
+              · {revioPlayStats.downloads} {lang === 'ar' ? 'تحميل' : 'Downloads'}
             </span>
-            {isRevio && revioPlayStats?.downloads && (
-              <span className="font-display text-xs sm:text-[13px] font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap tabular-nums">
-                · {revioPlayStats.downloads} {lang === 'ar' ? 'تحميل' : 'Downloads'}
-              </span>
-            )}
-            {isRevio && revioPlayStats?.rating && (
-              <span className="font-display text-xs sm:text-[13px] font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap tabular-nums">
-                · ★ {revioPlayStats.rating}
-              </span>
-            )}
-            {isRevio && revioPlayStats?.version && (
-              <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
-                · v{revioPlayStats.version}
-              </span>
-            )}
-            {!isRevio && (
-              <span className="font-display text-xs font-semibold text-slate-600 dark:text-slate-400">
-                {lang === 'ar' ? '· تطبيق Flutter' : '· Flutter App'}
-              </span>
-            )}
-          </div>
+          )}
+          {isRevio && revioPlayStats?.rating && (
+            <span className="font-display text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap tabular-nums">
+              · ★ {revioPlayStats.rating}
+            </span>
+          )}
+          {isRevio && revioPlayStats?.version && (
+            <span className="font-mono text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
+              · v{revioPlayStats.version}
+            </span>
+          )}
+          {!isRevio && (
+            <span className="font-display text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">
+              {lang === 'ar' ? '· تطبيق Flutter' : '· Flutter App'}
+            </span>
+          )}
+        </div>
 
-          <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 tabular-nums">
+        {/* Live Hero App Switcher Tabs + Frame Counter */}
+        <div className="flex flex-wrap items-center justify-between md:justify-end gap-3">
+          <LayoutGroup id="hero-app-switcher">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {showcaseApps.map((appItem) => {
+                const active = appItem.repoName.toLowerCase() === activeProject.repoName.toLowerCase();
+                return (
+                  <button
+                    key={appItem.id}
+                    type="button"
+                    onClick={() => handleSelectApp(appItem.repoName)}
+                    className={`font-display relative px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-[13px] font-bold tracking-tight transition-colors cursor-pointer whitespace-nowrap border min-h-[44px] sm:min-h-[36px] ${
+                      active
+                        ? 'text-white border-transparent'
+                        : 'bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#0284ff]/45'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="hero-app-switcher-pill"
+                        transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                        className="absolute inset-0 rounded-lg bg-[#0284ff] shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10">{appItem.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
+
+          <span className="text-xs font-mono text-slate-600 dark:text-slate-400 tabular-nums shrink-0">
             {String(safeScreenCount > 0 ? normalizedIdx + 1 : 0).padStart(2, '0')} /{' '}
             {String(activeScreens.length).padStart(2, '0')}
           </span>
         </div>
-
-        {/* Live Hero App Switcher Tabs with Shared layoutId Spring Pill */}
-        <LayoutGroup id="hero-app-switcher">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            {showcaseApps.map((appItem) => {
-              const active = appItem.repoName.toLowerCase() === activeProject.repoName.toLowerCase();
-              return (
-                <button
-                  key={appItem.id}
-                  type="button"
-                  onClick={() => handleSelectApp(appItem.repoName)}
-                  className={`font-display relative px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-[13px] font-bold tracking-tight transition-colors cursor-pointer whitespace-nowrap border min-h-[44px] sm:min-h-[36px] ${
-                    active
-                      ? 'text-white border-transparent'
-                      : 'bg-slate-50 dark:bg-white/[0.04] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-[#0284ff]/45'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="hero-app-switcher-pill"
-                      transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-[#0284ff] shadow-xs"
-                    />
-                  )}
-                  <span className="relative z-10">{appItem.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </LayoutGroup>
       </div>
 
-      {/* Main Interactive Phone Stage */}
-      <div className="my-3 sm:my-4 flex-1 flex items-center justify-center min-h-[280px] sm:min-h-[340px] min-w-0">
-        <div className="w-full grid grid-cols-1 sm:grid-cols-12 gap-4 items-center min-w-0">
+      {/* Main Interactive Wide Phone Stage */}
+      <div className="my-5 sm:my-7 flex-1 flex items-center justify-center min-h-[300px] sm:min-h-[360px] min-w-0">
+        <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-10 items-center min-w-0">
           {/* Portrait Google Pixel 9 Pro XL Mockup (20:9 Display) */}
-          <div className="sm:col-span-5 xl:col-span-6 flex justify-center min-w-0">
-            <div className="relative w-[184px] sm:w-full sm:max-w-[196px] xl:max-w-[214px] aspect-[9/20] shrink-0">
+          <div className="md:col-span-5 lg:col-span-4 flex justify-center min-w-0">
+            <div className="relative w-[196px] sm:w-[216px] lg:w-[228px] aspect-[9/20] shrink-0">
               {/* Right-side Pixel hardware power & volume keys */}
               <div
                 aria-hidden="true"
@@ -580,16 +582,16 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
             </div>
           </div>
 
-          {/* Interactive Details & Screen Controls */}
-          <div className="sm:col-span-7 xl:col-span-6 flex flex-col justify-between gap-3 min-w-0">
-            <div className="min-w-0">
-              <h3 className="font-display text-xl sm:text-[22px] font-extrabold text-slate-900 dark:text-white leading-tight tracking-tight">
+          {/* Interactive Details, Features & Screen Controls */}
+          <div className="md:col-span-7 lg:col-span-8 flex flex-col justify-between gap-5 min-w-0">
+            <div className="min-w-0 space-y-2">
+              <h3 className="font-display text-2xl sm:text-[28px] font-extrabold text-slate-900 dark:text-white leading-tight tracking-tight">
                 {activeProject.name}
               </h3>
-              <p className="text-xs sm:text-[13px] font-semibold text-[#0369a1] dark:text-[#38bdf8] mt-1 line-clamp-1">
+              <p className="text-sm sm:text-base font-semibold text-[#0369a1] dark:text-[#38bdf8]">
                 {activeProject.subtitle}
               </p>
-              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed line-clamp-3">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
                 {activeProject.description}
               </p>
               {hasStoreFallback && activeScreens.length === 0 && (
@@ -603,16 +605,16 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
               )}
             </div>
 
-            {/* Screen Quick Switcher (Active 4-screen window across full circular buffer) */}
+            {/* Screen Quick Switcher (Active 4-screen window across circular buffer) */}
             {visibleQuickScreens.length > 0 && (
-              <div className="grid grid-cols-2 gap-1.5 min-w-0">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 min-w-0">
                 {visibleQuickScreens.map((scr) => (
                   <button
                     key={scr.id}
                     type="button"
                     onClick={() => handleJumpScreen(scr.globalIdx)}
                     dir="ltr"
-                    className={`px-2.5 py-2 rounded-xl text-[11px] font-mono font-semibold text-left border transition-colors cursor-pointer truncate capitalize min-h-[44px] sm:min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] ${
+                    className={`px-3 py-2.5 rounded-xl text-[11px] sm:text-xs font-mono font-semibold text-left border transition-colors cursor-pointer truncate capitalize min-h-[44px] sm:min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] ${
                       normalizedIdx === scr.globalIdx
                         ? 'bg-[#0284ff]/12 border-[#0284ff]/60 text-[#0369a1] dark:text-[#38bdf8] shadow-2xs'
                         : 'bg-slate-50 dark:bg-[#161b27] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/25'
@@ -690,7 +692,7 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
           </a>
         )}
 
-        {demoVideoUrl && (
+        {(demoVideoUrl || playlistVideoUrl) && (
           <button
             type="button"
             onClick={() => {
@@ -698,6 +700,7 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
               setVideoModalState({
                 projectName: activeProject.name,
                 videoUrl: demoVideoUrl,
+                playlistUrl: playlistVideoUrl,
               });
             }}
             className="btn-kinetic group/demo flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-[38px] rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white border border-rose-400/40 shadow-md shadow-rose-600/30 hover:shadow-lg hover:shadow-rose-500/40 text-xs font-bold whitespace-nowrap cursor-pointer active:scale-[0.97]"
@@ -716,7 +719,7 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
             isOpen={Boolean(videoModalState)}
             onClose={() => setVideoModalState(null)}
             projectName={videoModalState?.projectName || activeProject.name}
-            videoUrl={videoModalState?.videoUrl}
+            videoUrl={videoModalState?.videoUrl || videoModalState?.playlistUrl}
           />
         </Suspense>
       )}

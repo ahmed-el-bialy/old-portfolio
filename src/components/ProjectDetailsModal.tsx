@@ -87,7 +87,7 @@ interface ProjectDetailsModalProps {
   initialScreenIndex?: number;
 }
 
-type WorkspaceSectionId = 'overview' | 'specs' | 'covers' | 'gallery' | 'architecture' | 'casestudy';
+type WorkspaceSectionId = 'overview' | 'specs' | 'covers' | 'gallery' | 'stage' | 'architecture' | 'casestudy';
 
 function isCoverAssetUrl(url?: string): boolean {
   if (!url) return false;
@@ -410,6 +410,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
   const specsRef = useRef<HTMLElement>(null);
   const coversRef = useRef<HTMLElement>(null);
   const galleryRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLElement>(null);
   const architectureRef = useRef<HTMLElement>(null);
   const casestudyRef = useRef<HTMLElement>(null);
 
@@ -831,6 +832,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
       specs: specsRef,
       covers: coversRef,
       gallery: galleryRef,
+      stage: stageRef,
       architecture: architectureRef,
       casestudy: casestudyRef,
     };
@@ -862,6 +864,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
       { id: 'specs', el: specsRef.current },
       { id: 'covers', el: coversRef.current },
       { id: 'gallery', el: galleryRef.current },
+      { id: 'stage', el: stageRef.current },
       { id: 'architecture', el: architectureRef.current },
       { id: 'casestudy', el: casestudyRef.current },
     ];
@@ -1381,7 +1384,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
         [
           {
             id: 'overview',
-            label: lang === 'ar' ? 'المعاينة والملخص' : 'Overview & Stage',
+            label: lang === 'ar' ? 'الملخص والنظرة العامة' : 'Overview',
           },
           {
             id: 'specs',
@@ -1397,6 +1400,10 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
             id: 'gallery',
             label: lang === 'ar' ? 'معرض الشاشات' : 'Gallery',
             count: safeScreenCount,
+          },
+          {
+            id: 'stage',
+            label: lang === 'ar' ? 'العرض والهاتف' : 'Demo & Stage',
           },
           {
             id: 'architecture',
@@ -1776,323 +1783,241 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                 isFullPage ? 'max-w-7xl' : 'max-w-6xl'
               }`}
             >
-              {/* SECTION 1: UNIFIED VIDEO / DEVICE STAGE + EDITORIAL BRIEF */}
+              {/* SECTION 1: FULL-WIDTH EDITORIAL BRIEF & SPEC MATRIX */}
               <section
                 ref={overviewRef}
                 id="workspace-overview"
-                className="scroll-mt-4"
+                className="scroll-mt-4 space-y-6"
               >
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-                  {/* Balanced 6/12 Brief Column with Quick Technical Summary */}
-                  <div className="order-2 lg:order-1 lg:col-span-6 space-y-4">
-                    {/* Unboxed Metadata Line */}
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono">
-                      <span
-                        className="inline-flex items-center gap-1.5 font-semibold"
-                        style={{ color: appBlueprint.accentColor }}
-                      >
-                        <Briefcase size={13} />
-                        <span>{appBlueprint.genre}</span>
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="text-slate-300 dark:text-slate-700"
-                      >
-                        ·
-                      </span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                        {distributionLabel}
-                      </span>
-                      {realPushedLabel && (
-                        <>
-                          <span
-                            aria-hidden="true"
-                            className="text-slate-300 dark:text-slate-700 hidden sm:inline"
-                          >
-                            ·
-                          </span>
-                          <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">
-                            {realPushedLabel}
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <h3 className="font-display text-2xl sm:text-[32px] font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.12] [text-wrap:balance]">
-                        {safeDisplayName}
-                      </h3>
-                      <p className="font-display text-sm sm:text-[15px] font-semibold text-[#0369a1] dark:text-[#7DD3FC]">
-                        {safeProject.subtitle}
-                      </p>
-                    </div>
-
-                    {/* Verified Metrics Row */}
-                    {((isRevio && (playStats?.downloads || playStats?.rating)) ||
-                      (realStarsCount !== null && realStarsCount > 0) ||
-                      (realForksCount !== null && realForksCount > 0)) && (
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-display text-sm text-slate-600 dark:text-slate-300">
-                        {isRevio && playStats?.downloads && (
-                          <span className="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                            {playStats.downloads} {lang === 'ar' ? 'تحميل' : 'Downloads'}
-                          </span>
-                        )}
-                        {isRevio && playStats?.rating && (
-                          <span className="font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">
-                            ★ {playStats.rating}
-                          </span>
-                        )}
-                        {realStarsCount !== null && realStarsCount > 0 && (
-                          <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400 tabular-nums">
-                            <Star size={14} fill="currentColor" />
-                            {realStarsCount}
-                          </span>
-                        )}
-                        {realForksCount !== null && realForksCount > 0 && (
-                          <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
-                            <GitFork size={14} />
-                            {realForksCount}
-                          </span>
-                        )}
-                      </div>
+                <div className="space-y-4 sm:space-y-5">
+                  {/* Unboxed Metadata Line */}
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono">
+                    <span
+                      className="inline-flex items-center gap-1.5 font-semibold"
+                      style={{ color: appBlueprint.accentColor }}
+                    >
+                      <Briefcase size={13} />
+                      <span>{appBlueprint.genre}</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-slate-300 dark:text-slate-700"
+                    >
+                      ·
+                    </span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                      {distributionLabel}
+                    </span>
+                    {realPushedLabel && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="text-slate-300 dark:text-slate-700 hidden sm:inline"
+                        >
+                          ·
+                        </span>
+                        <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">
+                          {realPushedLabel}
+                        </span>
+                      </>
                     )}
+                  </div>
 
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {displayDescription}
+                  <div className="space-y-2 max-w-4xl">
+                    <h3 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-950 dark:text-white tracking-tight leading-[1.12] [text-wrap:balance]">
+                      {safeDisplayName}
+                    </h3>
+                    <p className="font-display text-sm sm:text-base font-semibold text-[#0369a1] dark:text-[#7DD3FC]">
+                      {safeProject.subtitle}
                     </p>
+                  </div>
 
-                    {/* Quick Technical Summary (2x2 Architectural Glance) */}
-                    <div className="rounded-2xl bg-slate-50/90 dark:bg-white/[0.025] border border-slate-200/80 dark:border-white/10 p-3.5 sm:p-4 grid grid-cols-2 gap-3.5">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
-                          <Layers size={11} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
-                          <span className="truncate">{lang === 'ar' ? 'النمط المعماري' : 'Architecture'}</span>
-                        </div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white mt-0.5 truncate">
-                          {archSummary.architecture}
-                        </div>
+                  {/* Verified Metrics Row */}
+                  {((isRevio && (playStats?.downloads || playStats?.rating)) ||
+                    (realStarsCount !== null && realStarsCount > 0) ||
+                    (realForksCount !== null && realForksCount > 0)) && (
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-display text-sm text-slate-600 dark:text-slate-300">
+                      {isRevio && playStats?.downloads && (
+                        <span className="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          {playStats.downloads} {lang === 'ar' ? 'تحميل' : 'Downloads'}
+                        </span>
+                      )}
+                      {isRevio && playStats?.rating && (
+                        <span className="font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">
+                          ★ {playStats.rating}
+                        </span>
+                      )}
+                      {realStarsCount !== null && realStarsCount > 0 && (
+                        <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                          <Star size={14} fill="currentColor" />
+                          {realStarsCount}
+                        </span>
+                      )}
+                      {realForksCount !== null && realForksCount > 0 && (
+                        <span className="inline-flex items-center gap-1 font-semibold tabular-nums">
+                          <GitFork size={14} />
+                          {realForksCount}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <p className="text-sm sm:text-[15.5px] text-slate-600 dark:text-slate-300 leading-relaxed max-w-4xl">
+                    {displayDescription}
+                  </p>
+
+                  {/* Full-Width 4-Tile Architectural Glance Bar */}
+                  <div className="rounded-2xl bg-slate-50/90 dark:bg-white/[0.025] border border-slate-200/80 dark:border-white/10 p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        <Layers size={12} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
+                        <span className="truncate">{lang === 'ar' ? 'النمط المعماري' : 'Architecture'}</span>
                       </div>
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
-                          <Cpu size={11} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
-                          <span className="truncate">{lang === 'ar' ? 'إدارة الحالة' : 'State & Logic'}</span>
-                        </div>
-                        <div className="text-xs font-bold text-[#0369a1] dark:text-[#38bdf8] mt-0.5 truncate">
-                          {archSummary.stateEngine}
-                        </div>
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
-                          <Database size={11} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span className="truncate">{lang === 'ar' ? 'البيانات والشبكة' : 'Data & API'}</span>
-                        </div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white mt-0.5 truncate">
-                          {archSummary.dataLayer}
-                        </div>
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-500 dark:text-slate-400">
-                          <Smartphone size={11} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span className="truncate">{lang === 'ar' ? 'المنصة المستهدفة' : 'Platform'}</span>
-                        </div>
-                        <div className="text-xs font-bold text-slate-900 dark:text-white mt-0.5 truncate">
-                          {archSummary.platform}
-                        </div>
+                      <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-1 truncate">
+                        {archSummary.architecture}
                       </div>
                     </div>
 
-                    {/* Project Stack Badges */}
-                    {techTagObjects.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {techTagObjects.map((tag, idx) => (
-                          <TechIconBadge
-                            key={`${safeProject.id}-modal-tag-${tag.id}-${idx}`}
-                            label={tag.label}
-                            id={tag.id}
-                            category={tag.category}
-                          />
-                        ))}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        <Cpu size={12} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
+                        <span className="truncate">{lang === 'ar' ? 'إدارة الحالة' : 'State & Logic'}</span>
                       </div>
-                    )}
+                      <div className="text-xs sm:text-sm font-bold text-[#0369a1] dark:text-[#38bdf8] mt-1 truncate">
+                        {archSummary.stateEngine}
+                      </div>
+                    </div>
 
-                    {/* Primary Action Strip */}
-                    <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                      {hasPlayStore && (
-                        <a
-                          href={currentPlayUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs whitespace-nowrap"
-                        >
-                          <PackageCheck size={14} />
-                          <span>Google Play</span>
-                          <ArrowUpRight size={13} />
-                        </a>
-                      )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        <Database size={12} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span className="truncate">{lang === 'ar' ? 'البيانات والشبكة' : 'Data & API'}</span>
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-1 truncate">
+                        {archSummary.dataLayer}
+                      </div>
+                    </div>
 
-                      <SmartDemoButtons
-                        resolved={resolvedModalLinks}
-                        stopPropagation={false}
-                        onWatchDemo={
-                          stageVideoAvailable
-                            ? () => {
-                                pauseAutoPlay();
-                                setUserToggledStage(true);
-                                setVideoSourceMode('demo');
-                                setStageMode('video');
-                                setIsPlayingVideo(true);
-                                scrollToSection('overview');
-                              }
-                            : undefined
-                        }
-                        onWatchPlaylist={
-                          currentPlaylistUrl || resolvedModalLinks.playlistUrl
-                            ? () => {
-                                pauseAutoPlay();
-                                setUserToggledStage(true);
-                                setVideoSourceMode('playlist');
-                                setStageMode('video');
-                                setIsPlayingVideo(true);
-                                scrollToSection('overview');
-                              }
-                            : undefined
-                        }
-                      />
-
-                      {hasApk && (
-                        <a
-                          href={apkHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs whitespace-nowrap"
-                        >
-                          <Download size={14} />
-                          <span>
-                            {safeProject.links?.apkDownloadUrl ||
-                            releaseInfo.apkDownloadUrl ||
-                            liveMeta?.apkDownloadUrl
-                              ? lang === 'ar'
-                                ? 'تحميل APK'
-                                : 'Download APK'
-                              : lang === 'ar'
-                              ? 'عرض الإصدار'
-                              : 'View Release'}
-                          </span>
-                          {realApkSizeLabel ? (
-                            <span className="px-1.5 py-0.5 rounded bg-black/25 text-[10px] font-mono tabular-nums">
-                              {realApkSizeLabel}
-                            </span>
-                          ) : null}
-                        </a>
-                      )}
-
-                      <a
-                        href={githubRepoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-slate-100/85 dark:bg-white/[0.06] hover:bg-slate-200/85 dark:hover:bg-white/[0.12] text-slate-800 dark:text-white border border-slate-200/80 dark:border-white/10 font-semibold text-xs whitespace-nowrap"
-                      >
-                        <Github size={14} />
-                        <span>GitHub</span>
-                        <ExternalLink size={12} />
-                      </a>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        <Smartphone size={12} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span className="truncate">{lang === 'ar' ? 'المنصة المستهدفة' : 'Platform'}</span>
+                      </div>
+                      <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white mt-1 truncate">
+                        {archSummary.platform}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Balanced 6/12 Media Stage */}
-                  <div className="order-1 lg:order-2 lg:col-span-6">
-                    <ProjectDeviceStage
-                      lang={lang}
-                      dir={dir}
-                      repoName={safeRepoName}
-                      displayName={safeDisplayName}
-                      realLanguage={realLanguage}
-                      coverImage={safeCovers[0] || safeProject.image}
-                      coverImages={
-                        safeCovers.length > 0
-                          ? safeCovers
-                          : liveMeta?.coverImages ||
-                            cachedLiveMedia?.coverImages ||
-                            matchedCachedRepo?.coverImages
-                      }
-                      isHighlight={safeProject.highlight}
-                      description={displayDescription}
-                      technologies={safeProject.technologies}
-                      screenshots={safeScreenshots}
-                      activeScreenIndex={safeScreenIndex}
-                      loadingScreens={loadingScreens}
-                      stageMode={stageMode}
-                      effectiveModeOverride={effectiveStageMode}
-                      isPlayingVideo={isPlayingVideo}
-                      isAutoPlaying={isAutoPlayingScreens}
-                      onToggleAutoPlay={toggleAutoPlay}
-                      onStageHoverChange={setIsStageHovered}
-                      parsedVideoId={parsedVideoId}
-                      parsedPlaylistId={parsedPlaylistId}
-                      hasBothVideoAndPlaylist={hasBothVideoAndPlaylist}
-                      videoSourceMode={effectiveVideoSourceMode}
-                      onChangeVideoSourceMode={(mode) => {
-                        pauseAutoPlay();
-                        setVideoSourceMode(mode);
-                        setStageMode('video');
-                        setIsPlayingVideo(true);
-                      }}
-                      youtubeIframeSrc={youtubeIframeSrc}
-                      youtubePosterUrl={youtubePosterUrl}
-                      playerCandidateUrl={playerCandidateUrl}
-                      playlistUrl={currentPlaylistUrl}
-                      githubRepoUrl={githubRepoUrl}
-                      onChangeStageMode={(mode) => {
-                        setUserToggledStage(true);
-                        setStageMode(mode);
-                        if (mode === 'screens') {
-                          setIsPlayingVideo(false);
-                        } else {
-                          pauseAutoPlay();
-                        }
-                      }}
-                      onPlayVideo={() => {
-                        pauseAutoPlay();
-                        setUserToggledStage(true);
-                        setStageMode('video');
-                        setIsPlayingVideo(true);
-                      }}
-                      onSelectScreen={(idx) => {
-                        pauseAutoPlay();
-                        setAdHocLightboxUrl(null);
-                        setIsPlayingVideo(false);
-                        setActiveScreenIndex(idx);
-                      }}
-                      onPrevScreen={prevScreen}
-                      onNextScreen={nextScreen}
-                      onOpenLightbox={() => {
-                        pauseAutoPlay();
-                        setAdHocLightboxUrl(null);
-                        setLightboxMediaType('screen');
-                        setLightboxOpen(true);
-                      }}
-                      onOpenVideoLightbox={
-                        hasAnyEmbeddableVideo
+                  {/* Project Stack Badges */}
+                  {techTagObjects.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {techTagObjects.map((tag, idx) => (
+                        <TechIconBadge
+                          key={`${safeProject.id}-modal-tag-${tag.id}-${idx}`}
+                          label={tag.label}
+                          id={tag.id}
+                          category={tag.category}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Primary Action Strip */}
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    {hasPlayStore && (
+                      <a
+                        href={currentPlayUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs whitespace-nowrap"
+                      >
+                        <PackageCheck size={14} />
+                        <span>Google Play</span>
+                        <ArrowUpRight size={13} />
+                      </a>
+                    )}
+
+                    <SmartDemoButtons
+                      resolved={resolvedModalLinks}
+                      stopPropagation={false}
+                      onWatchDemo={
+                        stageVideoAvailable
                           ? () => {
                               pauseAutoPlay();
-                              setAdHocLightboxUrl(null);
-                              setIsPlayingVideo(false);
-                              setLightboxMediaType('video');
-                              setLightboxOpen(true);
+                              setUserToggledStage(true);
+                              setVideoSourceMode('demo');
+                              setStageMode('video');
+                              setIsPlayingVideo(true);
+                              scrollToSection('stage');
                             }
                           : undefined
                       }
-                      onJumpToGallery={() => scrollToSection('gallery')}
-                      onScreenError={markModalMediaFailed}
+                      onWatchPlaylist={
+                        currentPlaylistUrl || resolvedModalLinks.playlistUrl
+                          ? () => {
+                              pauseAutoPlay();
+                              setUserToggledStage(true);
+                              setVideoSourceMode('playlist');
+                              setStageMode('video');
+                              setIsPlayingVideo(true);
+                              scrollToSection('stage');
+                            }
+                          : undefined
+                      }
                     />
+
+                    {hasApk && (
+                      <a
+                        href={apkHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs whitespace-nowrap"
+                      >
+                        <Download size={14} />
+                        <span>
+                          {safeProject.links?.apkDownloadUrl ||
+                          releaseInfo.apkDownloadUrl ||
+                          liveMeta?.apkDownloadUrl
+                            ? lang === 'ar'
+                              ? 'تحميل APK'
+                              : 'Download APK'
+                            : lang === 'ar'
+                            ? 'عرض الإصدار'
+                            : 'View Release'}
+                        </span>
+                        {realApkSizeLabel ? (
+                          <span className="px-1.5 py-0.5 rounded bg-black/25 text-[10px] font-mono tabular-nums">
+                            {realApkSizeLabel}
+                          </span>
+                        ) : null}
+                      </a>
+                    )}
+
+                    <a
+                      href={githubRepoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-slate-100/85 dark:bg-white/[0.06] hover:bg-slate-200/85 dark:hover:bg-white/[0.12] text-slate-800 dark:text-white border border-slate-200/80 dark:border-white/10 font-semibold text-xs whitespace-nowrap"
+                    >
+                      <Github size={14} />
+                      <span>GitHub</span>
+                      <ExternalLink size={12} />
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('stage')}
+                      className="btn-kinetic inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] sm:min-h-[38px] rounded-xl bg-[#0284ff]/10 hover:bg-[#0284ff] text-[#0369a1] dark:text-[#38bdf8] hover:text-white border border-[#0284ff]/25 font-bold text-xs whitespace-nowrap cursor-pointer"
+                    >
+                      <Smartphone size={14} />
+                      <span>{lang === 'ar' ? 'مسرح الهاتف والفيديو' : 'Open Demo Stage'}</span>
+                    </button>
                   </div>
                 </div>
 
-                {/* FULL-WIDTH 3-COLUMN SPEC MATRIX (12/12 below preview) */}
-                <div className="mt-7 grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-0 py-4 sm:py-5 border-y border-slate-200/80 dark:border-white/10 md:divide-x md:divide-slate-200/80 md:dark:divide-white/10 rtl:md:divide-x-reverse">
+                {/* FULL-WIDTH 3-COLUMN SPEC MATRIX (12/12 below brief) */}
+                <div className="mt-2 grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-0 py-4 sm:py-5 border-y border-slate-200/80 dark:border-white/10 md:divide-x md:divide-slate-200/80 md:dark:divide-white/10 rtl:md:divide-x-reverse">
                   <div className="md:pe-6 min-w-0">
                     <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                       {lang === 'ar' ? 'التصنيف والنطاق' : 'Category & Scope'}
@@ -2526,7 +2451,118 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                 )}
               </section>
 
-              {/* SECTION 4: INTERACTIVE ARCHITECTURE, DATA FLOW & CLI */}
+              {/* SECTION 5: DEDICATED FULL-WIDTH DEMO VIDEO & PIXEL DEVICE STAGE */}
+              <section
+                ref={stageRef}
+                id="workspace-stage"
+                className="scroll-mt-4 pt-8 border-t border-slate-200 dark:border-white/10 space-y-5"
+              >
+                <div>
+                  <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Smartphone
+                      size={18}
+                      className="text-[#0369a1] dark:text-[#38bdf8]"
+                    />
+                    <span>
+                      {lang === 'ar'
+                        ? 'منصة العرض التفاعلي وشاشات التطبيق'
+                        : 'Interactive Video Demo & Phone Stage'}
+                    </span>
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {lang === 'ar'
+                      ? 'بدّل بين فيديو العرض وقوائم التشغيل أو استعرض شاشات التطبيق وتكبيرها بملء الشاشة'
+                      : 'Switch between live walkthrough video, playlists, or interactive Pixel 9 Pro XL app screens with zoom'}
+                  </p>
+                </div>
+
+                <ProjectDeviceStage
+                  lang={lang}
+                  dir={dir}
+                  repoName={safeRepoName}
+                  displayName={safeDisplayName}
+                  realLanguage={realLanguage}
+                  coverImage={safeCovers[0] || safeProject.image}
+                  coverImages={
+                    safeCovers.length > 0
+                      ? safeCovers
+                      : liveMeta?.coverImages ||
+                        cachedLiveMedia?.coverImages ||
+                        matchedCachedRepo?.coverImages
+                  }
+                  isHighlight={safeProject.highlight}
+                  description={displayDescription}
+                  technologies={safeProject.technologies}
+                  screenshots={safeScreenshots}
+                  activeScreenIndex={safeScreenIndex}
+                  loadingScreens={loadingScreens}
+                  stageMode={stageMode}
+                  effectiveModeOverride={effectiveStageMode}
+                  isPlayingVideo={isPlayingVideo}
+                  isAutoPlaying={isAutoPlayingScreens}
+                  onToggleAutoPlay={toggleAutoPlay}
+                  onStageHoverChange={setIsStageHovered}
+                  parsedVideoId={parsedVideoId}
+                  parsedPlaylistId={parsedPlaylistId}
+                  hasBothVideoAndPlaylist={hasBothVideoAndPlaylist}
+                  videoSourceMode={effectiveVideoSourceMode}
+                  onChangeVideoSourceMode={(mode) => {
+                    pauseAutoPlay();
+                    setVideoSourceMode(mode);
+                    setStageMode('video');
+                    setIsPlayingVideo(true);
+                  }}
+                  youtubeIframeSrc={youtubeIframeSrc}
+                  youtubePosterUrl={youtubePosterUrl}
+                  playerCandidateUrl={playerCandidateUrl}
+                  playlistUrl={currentPlaylistUrl}
+                  githubRepoUrl={githubRepoUrl}
+                  onChangeStageMode={(mode) => {
+                    setUserToggledStage(true);
+                    setStageMode(mode);
+                    if (mode === 'screens') {
+                      setIsPlayingVideo(false);
+                    } else {
+                      pauseAutoPlay();
+                    }
+                  }}
+                  onPlayVideo={() => {
+                    pauseAutoPlay();
+                    setUserToggledStage(true);
+                    setStageMode('video');
+                    setIsPlayingVideo(true);
+                  }}
+                  onSelectScreen={(idx) => {
+                    pauseAutoPlay();
+                    setAdHocLightboxUrl(null);
+                    setIsPlayingVideo(false);
+                    setActiveScreenIndex(idx);
+                  }}
+                  onPrevScreen={prevScreen}
+                  onNextScreen={nextScreen}
+                  onOpenLightbox={() => {
+                    pauseAutoPlay();
+                    setAdHocLightboxUrl(null);
+                    setLightboxMediaType('screen');
+                    setLightboxOpen(true);
+                  }}
+                  onOpenVideoLightbox={
+                    hasAnyEmbeddableVideo
+                      ? () => {
+                          pauseAutoPlay();
+                          setAdHocLightboxUrl(null);
+                          setIsPlayingVideo(false);
+                          setLightboxMediaType('video');
+                          setLightboxOpen(true);
+                        }
+                      : undefined
+                  }
+                  onJumpToGallery={() => scrollToSection('gallery')}
+                  onScreenError={markModalMediaFailed}
+                />
+              </section>
+
+              {/* SECTION 6: INTERACTIVE ARCHITECTURE, DATA FLOW & CLI */}
               <section
                 ref={architectureRef}
                 id="workspace-architecture"

@@ -387,7 +387,7 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
               className="space-y-3"
             >
               {hasVideo && (parsedVideoId || parsedPlaylistId) ? (
-                <div className="relative aspect-video w-full max-h-[330px] lg:max-h-[345px] mx-auto rounded-xl overflow-hidden bg-[#06080f] border border-slate-200/90 dark:border-white/12 shadow-md">
+                <div className="relative aspect-video w-full max-w-4xl max-h-[420px] sm:max-h-[460px] mx-auto rounded-2xl overflow-hidden bg-[#06080f] border border-slate-200/90 dark:border-white/12 shadow-md">
                   {onOpenVideoLightbox && (
                     <button
                       type="button"
@@ -472,7 +472,7 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-gradient-to-br from-slate-900 via-[#0d1220] to-slate-950 border border-white/10 p-5 sm:p-6 flex flex-col items-center justify-center text-center text-white">
+                <div className="relative aspect-video w-full max-w-4xl max-h-[380px] mx-auto rounded-2xl overflow-hidden bg-gradient-to-br from-slate-900 via-[#0d1220] to-slate-950 border border-white/10 p-5 sm:p-8 flex flex-col items-center justify-center text-center text-white">
                   <div className="w-12 h-12 rounded-xl bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center mb-3">
                     <Youtube size={24} />
                   </div>
@@ -544,7 +544,7 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
               transition={stageTransition}
             >
               {loadingScreens && screenCount === 0 ? (
-                <div className="min-h-[310px] sm:min-h-[340px] rounded-xl bg-slate-100/85 dark:bg-[#0b101b] border border-slate-200/80 dark:border-white/10 flex flex-col items-center justify-center p-6">
+                <div className="min-h-[340px] sm:min-h-[400px] rounded-2xl bg-slate-100/85 dark:bg-[#0b101b] border border-slate-200/80 dark:border-white/10 flex flex-col items-center justify-center p-6">
                   <LeafAnimation
                     compact
                     loop
@@ -554,7 +554,7 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
                 </div>
               ) : screenCount > 0 && activeScreenUrl ? (
                 <div
-                  className="min-h-[310px] sm:min-h-[340px] rounded-xl bg-slate-100/85 dark:bg-[#070a12] border border-slate-200/80 dark:border-white/10 p-4 flex flex-col items-center justify-center gap-3"
+                  className="min-h-[340px] sm:min-h-[400px] rounded-2xl bg-slate-100/85 dark:bg-[#070a12] border border-slate-200/80 dark:border-white/10 p-4 sm:p-7 flex flex-col items-center justify-center gap-4"
                   onMouseEnter={() => onStageHoverChange?.(true)}
                   onMouseLeave={() => onStageHoverChange?.(false)}
                 >
@@ -567,18 +567,18 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
                       <button
                         type="button"
                         onClick={onPrevScreen}
-                        className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white dark:bg-[#141a29] hover:bg-[#0284ff] text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200/90 dark:border-white/15 shadow-sm transition-colors cursor-pointer me-5 shrink-0"
+                        className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-white dark:bg-[#141a29] hover:bg-[#0284ff] text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200/90 dark:border-white/15 shadow-sm transition-colors cursor-pointer me-6 shrink-0"
                         aria-label={lang === 'ar' ? 'الشاشة السابقة' : 'Previous screen'}
                       >
                         <ChevronLeft
-                          size={17}
+                          size={18}
                           className={dir === 'rtl' ? 'rotate-180' : ''}
                         />
                       </button>
                     )}
 
                     {/* Google Pixel 9 Pro XL Interactive Chassis (20:9 Display) */}
-                    <div className="relative w-[206px] sm:w-[228px] aspect-[9/20] shrink-0">
+                    <div className="relative w-[210px] sm:w-[238px] aspect-[9/20] shrink-0">
                       {/* Pixel 9 Pro XL Right-Rail Hardware Keys (Power + Volume Rocker) */}
                       <div
                         aria-hidden="true"
@@ -679,11 +679,11 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
                       <button
                         type="button"
                         onClick={onNextScreen}
-                        className="hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white dark:bg-[#141a29] hover:bg-[#0284ff] text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200/90 dark:border-white/15 shadow-sm transition-colors cursor-pointer ms-5 shrink-0"
+                        className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-white dark:bg-[#141a29] hover:bg-[#0284ff] text-slate-700 dark:text-slate-200 hover:text-white border border-slate-200/90 dark:border-white/15 shadow-sm transition-colors cursor-pointer ms-6 shrink-0"
                         aria-label={lang === 'ar' ? 'الشاشة التالية' : 'Next screen'}
                       >
                         <ChevronRight
-                          size={17}
+                          size={18}
                           className={dir === 'rtl' ? 'rotate-180' : ''}
                         />
                       </button>
@@ -734,11 +734,11 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
 
       {/* Synchronized Interactive Filmstrip (Bridges Video Demo <-> Pixel 9 Pro XL Screens) */}
       {screenCount > 0 && (() => {
-        const FILMSTRIP_WINDOW = 6;
+        const FILMSTRIP_WINDOW = 8;
         const filmStart = Math.floor(safeIndex / FILMSTRIP_WINDOW) * FILMSTRIP_WINDOW;
         const visibleFilmThumbs = screenshots.slice(filmStart, filmStart + FILMSTRIP_WINDOW);
         return (
-        <div className="pt-3 border-t border-slate-200/80 dark:border-white/8 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="pt-3.5 border-t border-slate-200/80 dark:border-white/8 flex items-center gap-2.5 overflow-x-auto no-scrollbar">
           {visibleFilmThumbs.map((thumb, idx) => {
             const globalIdx = filmStart + idx;
             const active = safeIndex === globalIdx && effectiveMode === 'screens';
