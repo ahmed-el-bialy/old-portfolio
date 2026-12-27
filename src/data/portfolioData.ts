@@ -95,8 +95,10 @@ export interface DeveloperProfile {
   youtubeUrl: string;
   tiktokUrl: string;
   instagramUrl: string;
+  facebookUrl?: string;
   cvDriveUrl: string;
   avatarUrl: string;
+  avatarLocalUrl?: string;
   statusText: string;
   stats: {
     label: string;
@@ -120,8 +122,10 @@ export const AHMED_PROFILE: DeveloperProfile = {
   youtubeUrl: "https://www.youtube.com/@4thWallHQ",
   tiktokUrl: "https://www.tiktok.com/@4thwallhq?is_from_webapp=1&sender_device=pc",
   instagramUrl: "https://www.instagram.com/4thwallhq/",
+  facebookUrl: "",
   cvDriveUrl: "https://drive.google.com/file/d/1lQMnmyIA100YyXLu4jqFdhWluSeig4Pn/view?usp=drive_link",
   avatarUrl: "https://avatars.githubusercontent.com/u/245139141?v=4",
+  avatarLocalUrl: "/profile-avatar.jpg",
   statusText: "Available for Mobile Roles & Projects",
   stats: [
     { label: "Google Play Published", value: "1", suffix: "Live App" },

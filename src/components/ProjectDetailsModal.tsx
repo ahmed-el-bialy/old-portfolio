@@ -62,6 +62,7 @@ import {
   fetchRepoCaseStudies,
   fetchConsolidatedGitHubPortfolio,
   extractYouTubeVideoId,
+  extractYouTubePlaylistId,
   VERIFIED_REPO_SCREENSHOTS,
   RepoReleaseInfo,
   RepoLiveMetadata,
@@ -353,6 +354,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
   const [isFullPage, setIsFullPage] = useState(false);
   const [activeSection, setActiveSection] = useState<WorkspaceSectionId>('overview');
   const [stageMode, setStageMode] = useState<DeviceStageMode>('video');
+  const [videoSourceMode, setVideoSourceMode] = useState<'demo' | 'playlist'>('demo');
   const [userToggledStage, setUserToggledStage] = useState(false);
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
   const [isAutoPlayingScreens, setIsAutoPlayingScreens] = useState(false);
@@ -614,6 +616,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
         setIsFullPage(false);
         setActiveSection('overview');
         setStageMode('video');
+        setVideoSourceMode('demo');
         setUserToggledStage(false);
         setIsPlayingVideo(false);
         setIsAutoPlayingScreens(!shouldReduceMotion);
@@ -901,7 +904,10 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
       resolved.playlistUrl ||
       liveMeta?.liveDemoUrl ||
       projectLinks.liveDemoUrl;
-    return Boolean(extractYouTubeVideoId(candidate));
+    return Boolean(
+      extractYouTubeVideoId(candidate) ||
+        extractYouTubePlaylistId(resolved.playlistUrl || candidate)
+    );
   }, [safeProject, liveMeta]);
 
   const effectiveStageMode: DeviceStageMode =
@@ -1072,6 +1078,9 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
     resolvedModalLinks: ReturnType<typeof resolveSmartProjectLinks>;
     playerCandidateUrl?: string;
     parsedVideoId: string | null;
+    parsedPlaylistId: string | null;
+    hasBothVideoAndPlaylist: boolean;
+    effectiveVideoSourceMode: 'demo' | 'playlist';
     youtubeIframeSrc: string | null;
     youtubePosterUrl: string | null;
     hasPlayStore: boolean;
@@ -1124,13 +1133,43 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
         null
       );
 
-      const playerCandidateUrl =
+      const demoVideoCandidateUrl =
         resolvedModalLinks.demoVideoUrl ||
-        resolvedModalLinks.playlistUrl ||
-        currentLiveDemoUrl;
-      const parsedVideoId = extractYouTubeVideoId(playerCandidateUrl);
+        (!currentPlaylistUrl ? currentLiveDemoUrl : undefined);
+      const parsedDemoVideoId = extractYouTubeVideoId(
+        demoVideoCandidateUrl ||
+          resolvedModalLinks.demoVideoUrl ||
+          resolvedModalLinks.playlistUrl ||
+          currentLiveDemoUrl
+      );
+      const parsedPlaylistCandidate = extractYouTubePlaylistId(
+        currentPlaylistUrl || resolvedModalLinks.playlistUrl || currentLiveDemoUrl
+      );
+      const hasBothVideoAndPlaylist = Boolean(parsedDemoVideoId && parsedPlaylistCandidate);
+      const effectiveVideoSourceMode: 'demo' | 'playlist' =
+        videoSourceMode === 'playlist' && parsedPlaylistCandidate
+          ? 'playlist'
+          : parsedDemoVideoId
+          ? 'demo'
+          : parsedPlaylistCandidate
+          ? 'playlist'
+          : 'demo';
+
+      const parsedVideoId = effectiveVideoSourceMode === 'demo' ? parsedDemoVideoId : null;
+      const parsedPlaylistId =
+        effectiveVideoSourceMode === 'playlist' ? parsedPlaylistCandidate : null;
+
+      const playerCandidateUrl =
+        effectiveVideoSourceMode === 'playlist'
+          ? currentPlaylistUrl || resolvedModalLinks.playlistUrl || currentLiveDemoUrl
+          : demoVideoCandidateUrl || resolvedModalLinks.playlistUrl || currentLiveDemoUrl;
+
       const youtubeIframeSrc = parsedVideoId
         ? `https://www.youtube-nocookie.com/embed/${parsedVideoId}?autoplay=1&rel=0&modestbranding=1`
+        : parsedPlaylistId
+        ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(
+            parsedPlaylistId
+          )}&autoplay=1&rel=0&modestbranding=1`
         : null;
       const youtubePosterUrl = parsedVideoId
         ? `https://i.ytimg.com/vi/${parsedVideoId}/hqdefault.jpg`
@@ -1375,6 +1414,9 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
         resolvedModalLinks,
         playerCandidateUrl,
         parsedVideoId,
+        parsedPlaylistId,
+        hasBothVideoAndPlaylist,
+        effectiveVideoSourceMode,
         youtubeIframeSrc,
         youtubePosterUrl,
         hasPlayStore,
@@ -1430,6 +1472,9 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
       resolvedModalLinks,
       playerCandidateUrl,
       parsedVideoId,
+      parsedPlaylistId,
+      hasBothVideoAndPlaylist,
+      effectiveVideoSourceMode,
       youtubeIframeSrc,
       youtubePosterUrl,
       hasPlayStore,
@@ -1472,7 +1517,8 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
       window.setTimeout(() => setCopiedProjectLink(false), 2000);
     };
 
-    const hasVideoSlide = Boolean(parsedVideoId && youtubeIframeSrc && !adHocLightboxUrl);
+    const hasAnyEmbeddableVideo = Boolean(parsedVideoId || parsedPlaylistId);
+    const hasVideoSlide = Boolean(hasAnyEmbeddableVideo && youtubeIframeSrc && !adHocLightboxUrl);
 
     const stepLightbox = (direction: 'next' | 'prev') => {
       if (adHocLightboxUrl) return;
@@ -1891,8 +1937,23 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                         resolved={resolvedModalLinks}
                         stopPropagation={false}
                         onWatchDemo={
-                          parsedVideoId
+                          stageVideoAvailable
                             ? () => {
+                                pauseAutoPlay();
+                                setUserToggledStage(true);
+                                setVideoSourceMode('demo');
+                                setStageMode('video');
+                                setIsPlayingVideo(true);
+                                scrollToSection('overview');
+                              }
+                            : undefined
+                        }
+                        onWatchPlaylist={
+                          currentPlaylistUrl || resolvedModalLinks.playlistUrl
+                            ? () => {
+                                pauseAutoPlay();
+                                setUserToggledStage(true);
+                                setVideoSourceMode('playlist');
                                 setStageMode('video');
                                 setIsPlayingVideo(true);
                                 scrollToSection('overview');
@@ -1970,6 +2031,15 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                       onToggleAutoPlay={toggleAutoPlay}
                       onStageHoverChange={setIsStageHovered}
                       parsedVideoId={parsedVideoId}
+                      parsedPlaylistId={parsedPlaylistId}
+                      hasBothVideoAndPlaylist={hasBothVideoAndPlaylist}
+                      videoSourceMode={effectiveVideoSourceMode}
+                      onChangeVideoSourceMode={(mode) => {
+                        pauseAutoPlay();
+                        setVideoSourceMode(mode);
+                        setStageMode('video');
+                        setIsPlayingVideo(true);
+                      }}
                       youtubeIframeSrc={youtubeIframeSrc}
                       youtubePosterUrl={youtubePosterUrl}
                       playerCandidateUrl={playerCandidateUrl}
@@ -2005,7 +2075,7 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                         setLightboxOpen(true);
                       }}
                       onOpenVideoLightbox={
-                        parsedVideoId
+                        hasAnyEmbeddableVideo
                           ? () => {
                               pauseAutoPlay();
                               setAdHocLightboxUrl(null);
@@ -2610,7 +2680,8 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
                       uiLang={lang}
                       githubRepoUrl={githubRepoUrl}
                       googlePlayUrl={currentPlayUrl || undefined}
-                      demoVideoUrl={playerCandidateUrl || undefined}
+                      demoVideoUrl={resolvedModalLinks.demoVideoUrl || playerCandidateUrl || undefined}
+                      playlistUrl={currentPlaylistUrl || undefined}
                       onImageClick={(clickedUrl) => {
                         if (!clickedUrl || typeof clickedUrl !== 'string') return;
                         const matchedIdx = safeScreenshots.indexOf(clickedUrl);
@@ -2790,14 +2861,15 @@ export const ProjectDetailsModal: React.FC<ProjectDetailsModalProps> = ({
               </button>
             )}
 
-            {lightboxMediaType === 'video' && parsedVideoId ? (
+            {lightboxMediaType === 'video' && hasAnyEmbeddableVideo ? (
               <div
                 onClick={(e) => e.stopPropagation()}
                 className="w-full max-w-5xl aspect-video max-h-[75vh] rounded-2xl overflow-hidden bg-[#06080f] border border-white/15 shadow-2xl"
               >
                 <YouTubeEmbedPlayer
-                  videoId={parsedVideoId}
-                  title={`${safeDisplayName} Fullscreen Video Demo`}
+                  videoId={parsedVideoId || undefined}
+                  playlistId={parsedPlaylistId || undefined}
+                  title={`${safeDisplayName} Fullscreen ${parsedPlaylistId && !parsedVideoId ? 'Playlist Walkthrough' : 'Video Demo'}`}
                   youtubeUrl={playerCandidateUrl}
                   autoplay={true}
                 />

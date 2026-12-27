@@ -15,6 +15,7 @@ import {
   Link2,
   ZoomIn,
   Hash,
+  ListVideo,
 } from 'lucide-react';
 import {
   extractStructuredCaseStudy,
@@ -33,6 +34,7 @@ interface CaseStudyStructuredViewProps {
   githubRepoUrl?: string;
   googlePlayUrl?: string;
   demoVideoUrl?: string;
+  playlistUrl?: string;
   onImageClick?: (url: string) => void;
 }
 
@@ -232,6 +234,7 @@ export const CaseStudyStructuredView: React.FC<CaseStudyStructuredViewProps> = (
   githubRepoUrl,
   googlePlayUrl,
   demoVideoUrl,
+  playlistUrl,
   onImageClick,
 }) => {
   const shouldReduceMotion = useReducedMotion();
@@ -275,13 +278,18 @@ export const CaseStudyStructuredView: React.FC<CaseStudyStructuredViewProps> = (
       'video'
     );
     pushFallback(
+      playlistUrl,
+      uiLang === 'ar' ? 'قائمة التشغيل الكاملة' : 'Full Playlist',
+      'video'
+    );
+    pushFallback(
       githubRepoUrl,
       uiLang === 'ar' ? 'مستودع GitHub' : 'GitHub Repository',
       'github'
     );
 
     return merged.slice(0, 10);
-  }, [parsed.links, githubRepoUrl, googlePlayUrl, demoVideoUrl, uiLang]);
+  }, [parsed.links, githubRepoUrl, googlePlayUrl, demoVideoUrl, playlistUrl, uiLang]);
 
   const hasCardsContent =
     orderedPillars.length > 0 ||
@@ -461,11 +469,11 @@ export const CaseStudyStructuredView: React.FC<CaseStudyStructuredViewProps> = (
                 )}
 
                 {parsed.executiveParagraphs.length > 0 && (
-                  <div className="space-y-2 max-w-4xl">
+                  <div className="space-y-2.5 max-w-4xl">
                     {parsed.executiveParagraphs.map((para, pIdx) => (
                       <p
                         key={pIdx}
-                        className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
+                        className="text-[13px] sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
                       >
                         <RichInlineText text={para} />
                       </p>
@@ -631,8 +639,10 @@ export const CaseStudyStructuredView: React.FC<CaseStudyStructuredViewProps> = (
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   {bottomActionLinks.map((item) => {
+                    const isPlaylist =
+                      item.url.includes('playlist?list=') || item.url.includes('&list=');
                     const meta = getLinkBadgeMeta(item.kind);
-                    const LinkIcon = meta.icon;
+                    const LinkIcon = isPlaylist ? ListVideo : meta.icon;
                     return (
                       <a
                         key={item.url}

@@ -128,9 +128,10 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreExperience 
               >
                 <span className="block w-full h-full rounded-[13px] overflow-hidden bg-[#161e31]">
                   <ImageWithSkeleton
-                    src={AHMED_PROFILE.avatarUrl}
+                    src={AHMED_PROFILE.avatarLocalUrl || AHMED_PROFILE.avatarUrl}
                     alt={AHMED_CONFIG.name[lang]}
                     loading="eager"
+                    fetchPriority="high"
                     className="w-full h-full object-cover"
                   />
                 </span>
@@ -233,8 +234,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onExploreExperience 
               </p>
               <p>
                 {lang === 'ar'
-                  ? 'ويمثل تطبيق Revio المنشور على متجر Google Play أبرز دراسة حالة تطبيقية لهذا النهج؛ حيث جرى بناؤه بمعمارية تعمل بالكامل بدون إنترنت عبر قاعدة بيانات Hive NoSQL، مع حركات تفاعلية ثلاثية الأبعاد بمعدل 60 إطاراً في الثانية وأنظمة اختبار ذكية، ليبرهن كيف تتحول البنية البرمجية الدقيقة إلى تجربة سريعة وموثوقة للمستخدم.'
-                  : 'My flagship case study is Revio, a production active-recall study app live on Google Play. Engineered on an offline-first Hive NoSQL storage layer with 60fps 3D card interactions and adaptive quiz modes, Revio proves how disciplined architecture delivers instant, zero-latency reliability in real learners’ hands.'}
+                  ? 'ويمثل تطبيق Revio المنشور على متجر Google Play أبرز دراسة حالة تطبيقية لهذا النهج؛ حيث جرى بناؤه بمعمارية تعمل بالكامل بدون إنترنت عبر قاعدة بيانات Hive NoSQL، مع حركات تفاعلية ثلاثية الأبعاد مُسرّعة بالرسوميات وأنظمة اختبار ذكية، ليبرهن كيف تتحول البنية البرمجية الدقيقة إلى تجربة سريعة وموثوقة للمستخدم.'
+                  : 'My flagship case study is Revio, a production active-recall study app live on Google Play. Engineered on an offline-first Hive NoSQL storage layer with GPU-accelerated 3D card transitions and adaptive quiz modes, Revio proves how disciplined architecture delivers instant, zero-latency reliability in real learners’ hands.'}
               </p>
             </div>
           </div>

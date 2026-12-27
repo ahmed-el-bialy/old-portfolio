@@ -14,6 +14,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { FEATURED_PROJECTS, Project } from '../data/portfolioData';
+import type { GitHubRepo } from '../services/githubService';
 import { RevealOnScroll } from './RevealOnScroll';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
@@ -27,6 +28,7 @@ import {
   DioLogo,
   RetrofitLogo,
   FirebaseLogo,
+  SupabaseLogo,
   CleanArchLogo,
   PythonLogo,
   AiLogo,
@@ -73,8 +75,8 @@ export const DEDICATED_TECHS: TechItem[] = [
     category: 'mobile',
     categoryLabel: 'Mobile Core',
     categoryLabelAr: 'نواة تطبيقات الموبايل',
-    roleShort: 'UI & 60fps Engine',
-    roleShortAr: 'واجهات وأداء 60fps',
+    roleShort: 'Cross-Platform UI Engine',
+    roleShortAr: 'واجهات متعددة المنصات',
     highlightInApp: 'Revio · Movura · Vibrant Store',
     projectRepos: ['Revio', 'Movura', 'Vibrant-store'],
     description:
@@ -386,6 +388,43 @@ abstract class NewsApiService {
     },
   },
   {
+    id: 'supabase',
+    name: 'Supabase',
+    category: 'network-backend',
+    categoryLabel: 'Cloud & Postgres',
+    categoryLabelAr: 'السحابة وقواعد Postgres',
+    roleShort: 'Auth, Postgres & Realtime',
+    roleShortAr: 'مصادقة، Postgres وبث فوري',
+    highlightInApp: 'Production Flutter Apps (Auto-Synced)',
+    projectRepos: [],
+    description:
+      'PostgreSQL backend-as-a-service with Row-Level Security (RLS), Supabase Auth, Realtime subscriptions, and Storage buckets.',
+    descriptionAr:
+      'منصة خلفية متكاملة مبنية على PostgreSQL مع سياسات أمان RLS، والمصادقة، والبث الفوري، وتخزين الملفات.',
+    subSkills: ['PostgreSQL & RLS', 'Supabase Auth', 'Realtime Channels', 'Storage Buckets'],
+    accentColor: '#3ECF8E',
+    glowRgb: '62, 207, 142',
+    LogoComponent: SupabaseLogo,
+    codePattern: {
+      fileName: 'supabase_client_repo.dart',
+      layerTag: 'Data · Supabase Postgres & RLS',
+      projectRef: 'Production Flutter Backend',
+      lang: 'dart',
+      code: `class SupabaseRemoteDataSource {
+  final SupabaseClient _client;
+  const SupabaseRemoteDataSource(this._client);
+
+  Future<List<Map<String, dynamic>>> fetchUserRecords(String userId) {
+    return _client
+        .from('items')
+        .select('id, title, updated_at')
+        .eq('user_id', userId)
+        .order('updated_at', ascending: false);
+  }
+}`,
+    },
+  },
+  {
     id: 'python',
     name: 'Python',
     category: 'ai-cs',
@@ -615,6 +654,7 @@ type InspectorTab = 'overview' | 'code';
 interface StackSectionProps {
   variant?: 'full' | 'overview';
   isDark?: boolean;
+  liveRepos?: GitHubRepo[];
   onExploreFullStack?: () => void;
   onInspectProject?: (project: Project, screenIndex?: number) => void;
 }
@@ -622,6 +662,7 @@ interface StackSectionProps {
 export const StackSection: React.FC<StackSectionProps> = ({
   variant = 'full',
   isDark = true,
+  liveRepos = [],
   onExploreFullStack,
   onInspectProject,
 }) => {
@@ -713,16 +754,105 @@ export const StackSection: React.FC<StackSectionProps> = ({
 
   const linkedProjects = useMemo(() => {
     if (!inspectedTech) return [];
-    return inspectedTech.projectRepos
-      .map((repoKey) =>
-        FEATURED_PROJECTS.find(
-          (p) =>
-            p.repoName.toLowerCase() === repoKey.toLowerCase() ||
-            p.name.toLowerCase() === repoKey.toLowerCase()
-        )
-      )
-      .filter((p): p is Project => Boolean(p));
-  }, [inspectedTech]);
+    const matchedList: Project[] = [];
+    const seenKeys = new Set<string>();
+
+    const addProject = (proj: Project) => {
+      const norm = proj.repoName.toLowerCase().replace(/[-_\s]/g, '');
+      if (seenKeys.has(norm)) return;
+      seenKeys.add(norm);
+      matchedList.push(proj);
+    };
+
+    inspectedTech.projectRepos.forEach((repoKey) => {
+      const hit = FEATURED_PROJECTS.find(
+        (p) =>
+          p.repoName.toLowerCase() === repoKey.toLowerCase() ||
+          p.name.toLowerCase() === repoKey.toLowerCase()
+      );
+      if (hit) addProject(hit);
+    });
+
+    const keywordMap: Record<string, string[]> = {
+      flutter: ['flutter'],
+      dart: ['dart'],
+      'clean-arch': ['clean'],
+      bloc: ['bloc'],
+      cubit: ['cubit'],
+      hive: ['hive'],
+      dio: ['dio'],
+      retrofit: ['retrofit'],
+      firebase: ['firebase', 'firestore'],
+      supabase: ['supabase'],
+      python: ['python'],
+      'ai-ml': ['tensorflow', 'pytorch', 'machine-learning', 'ai'],
+    };
+
+    const matchTokens = keywordMap[inspectedTech.id];
+    if (matchTokens && Array.isArray(liveRepos) && liveRepos.length > 0) {
+      liveRepos
+        .filter((repo) => repo && !repo.is_fork)
+        .forEach((repo) => {
+          const corpus = [
+            repo.name,
+            repo.description || '',
+            repo.language || '',
+            ...(Array.isArray(repo.topics) ? repo.topics : []),
+            ...(Array.isArray(repo.pubspecTechs) ? repo.pubspecTechs : []),
+          ]
+            .join(' ')
+            .toLowerCase();
+
+          const isMatch =
+            matchTokens.some((tok) => corpus.includes(tok)) ||
+            (inspectedTech.id === 'flutter' && (repo.language || '').toLowerCase() === 'dart') ||
+            (inspectedTech.id === 'dart' && (repo.language || '').toLowerCase() === 'dart');
+
+          if (!isMatch) return;
+
+          const featuredMatch = FEATURED_PROJECTS.find(
+            (p) =>
+              p.repoName.toLowerCase() === repo.name.toLowerCase() ||
+              p.name.toLowerCase() === repo.name.toLowerCase()
+          );
+          if (featuredMatch) {
+            addProject(featuredMatch);
+            return;
+          }
+
+          addProject({
+            id: repo.id,
+            name: repo.name,
+            repoName: repo.name,
+            subtitle:
+              repo.description ||
+              `${repo.language || 'Flutter'} Application`,
+            description:
+              repo.description ||
+              `Live GitHub repository built with ${(repo.pubspecTechs || repo.topics || [repo.language || 'Dart']).join(', ')}.`,
+            image: repo.coverImageUrl || '',
+            technologies: Array.from(
+              new Set([
+                ...(repo.pubspecTechs || []),
+                ...(repo.topics || []),
+                repo.language || 'Dart',
+              ])
+            ),
+            features: [],
+            links: {
+              github: repo.html_url,
+              liveDemoUrl: repo.liveDemoUrl,
+              playlistUrl: repo.playlistUrl,
+              googlePlay: repo.googlePlayUrl,
+              apkDownloadUrl: repo.apkDownloadUrl,
+              releaseUrl: repo.releaseUrl,
+            },
+          });
+        });
+    }
+
+    return matchedList.slice(0, 6);
+  }, [inspectedTech, liveRepos]);
 
   // Pre-highlight active tech snippet when user switches to Code Pattern tab
   const codeCacheKey = inspectedTech

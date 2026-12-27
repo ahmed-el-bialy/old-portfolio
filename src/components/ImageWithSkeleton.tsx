@@ -8,6 +8,7 @@ export interface ImageWithSkeletonProps {
   className?: string;
   containerClassName?: string;
   loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
   referrerPolicy?: React.ImgHTMLAttributes<HTMLImageElement>['referrerPolicy'];
   fallbackContent?: React.ReactNode;
   onLoadComplete?: () => void;
@@ -103,6 +104,7 @@ export const ImageWithSkeleton: React.FC<ImageWithSkeletonProps> = ({
   className = 'w-full h-full object-cover',
   containerClassName = 'relative w-full h-full overflow-hidden',
   loading = 'eager',
+  fetchPriority = 'auto',
   referrerPolicy = 'no-referrer',
   fallbackContent,
   onLoadComplete,
@@ -225,6 +227,7 @@ export const ImageWithSkeleton: React.FC<ImageWithSkeletonProps> = ({
           src={activeSrc}
           alt={alt}
           loading={loading}
+          fetchPriority={fetchPriority}
           decoding="async"
           referrerPolicy={referrerPolicy}
           onLoad={handleLoad}

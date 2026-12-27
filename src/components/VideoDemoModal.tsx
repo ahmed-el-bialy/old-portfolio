@@ -1,10 +1,11 @@
 import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Youtube, ExternalLink, Play, Sparkles, Smartphone } from 'lucide-react';
+import { X, Youtube, ExternalLink, Play, Sparkles, Smartphone, ListVideo } from 'lucide-react';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useLanguage } from '../context/LanguageContext';
-import { extractYouTubeVideoId } from '../services/githubService';
+import { AHMED_CONFIG } from '../data/config';
+import { extractYouTubeVideoId, extractYouTubePlaylistId } from '../services/githubService';
 import { YouTubeEmbedPlayer } from './YouTubeEmbedPlayer';
 
 interface VideoDemoModalProps {
@@ -20,7 +21,7 @@ export const VideoDemoModal: React.FC<VideoDemoModalProps> = ({
   onClose,
   projectName,
   videoUrl,
-  youtubeChannelUrl = 'https://youtube.com/@ahmedel-bialy',
+  youtubeChannelUrl = AHMED_CONFIG.socials.youtube,
 }) => {
   const { lang, dir } = useLanguage();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -30,8 +31,11 @@ export const VideoDemoModal: React.FC<VideoDemoModalProps> = ({
   if (typeof document === 'undefined') return null;
 
   const videoId = extractYouTubeVideoId(videoUrl);
+  const playlistId = extractYouTubePlaylistId(videoUrl);
+  const hasEmbeddableMedia = Boolean(videoId || playlistId);
+  const isPlaylistOnly = Boolean(playlistId && !videoId);
   const isShorts = Boolean(videoUrl && videoUrl.includes('/shorts/'));
-  const targetRedirectUrl = videoUrl && videoId ? videoUrl : youtubeChannelUrl;
+  const targetRedirectUrl = videoUrl && hasEmbeddableMedia ? videoUrl : youtubeChannelUrl;
 
   return createPortal(
     <AnimatePresence>
@@ -66,12 +70,17 @@ export const VideoDemoModal: React.FC<VideoDemoModalProps> = ({
             <div className="p-3.5 sm:p-4 bg-slate-100 dark:bg-[#171928] border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-red-600/10 dark:bg-red-600/20 text-red-600 dark:text-red-500 flex items-center justify-center shrink-0">
-                  <Youtube size={18} />
+                  {isPlaylistOnly ? <ListVideo size={18} /> : <Youtube size={18} />}
                 </div>
                 <div className="min-w-0">
                   <h3 id="video-modal-title" className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 truncate">
                     <span className="truncate">{projectName}</span>
-                    {isShorts ? (
+                    {isPlaylistOnly ? (
+                      <span className="text-[11px] font-mono text-amber-600 dark:text-amber-400 font-bold shrink-0 inline-flex items-center gap-1">
+                        <ListVideo size={11} />
+                        <span>{lang === 'ar' ? 'قائمة التشغيل' : 'Playlist'}</span>
+                      </span>
+                    ) : isShorts ? (
                       <span className="text-[11px] font-mono text-red-700 dark:text-red-400 font-bold shrink-0 inline-flex items-center gap-1">
                         <Smartphone size={11} />
                         <span>Shorts Demo</span>
@@ -83,7 +92,13 @@ export const VideoDemoModal: React.FC<VideoDemoModalProps> = ({
                     )}
                   </h3>
                   <p className="text-[11px] text-slate-600 dark:text-gray-400 truncate">
-                    {lang === 'ar' ? 'فيديو استعراض ومحاكاة ميزات التطبيق' : 'Mobile App Demonstration Video'}
+                    {isPlaylistOnly
+                      ? lang === 'ar'
+                        ? 'قائمة تشغيل استعراض كاملة لميزات التطبيق'
+                        : 'Full App Walkthrough Playlist'
+                      : lang === 'ar'
+                      ? 'فيديو استعراض ومحاكاة ميزات التطبيق'
+                      : 'Mobile App Demonstration Video'}
                   </p>
                 </div>
               </div>
@@ -98,12 +113,13 @@ export const VideoDemoModal: React.FC<VideoDemoModalProps> = ({
               </button>
             </div>
 
-            {/* Resilient Video Player or YouTube Channel Showcase */}
-            {videoId ? (
+            {/* Resilient Video / Playlist Player or Fourth Wall Channel Showcase */}
+            {hasEmbeddableMedia ? (
               <div className="relative aspect-[16/9] w-full bg-[#08090d] flex items-center justify-center overflow-hidden">
                 <YouTubeEmbedPlayer
-                  videoId={videoId}
-                  title={`${projectName} Video Demo`}
+                  videoId={videoId || undefined}
+                  playlistId={playlistId || undefined}
+                  title={`${projectName} ${isPlaylistOnly ? 'Playlist Demo' : 'Video Demo'}`}
                   youtubeUrl={targetRedirectUrl}
                   autoplay={true}
                 />
@@ -114,12 +130,14 @@ export const VideoDemoModal: React.FC<VideoDemoModalProps> = ({
                   <Youtube size={32} />
                 </div>
                 <h4 className="text-base sm:text-lg font-bold text-white mb-1">
-                  {lang === 'ar' ? 'مشاهدة الفيديو على قناة YouTube الرسمية' : 'Watch Demo on Official YouTube Channel'}
+                  {lang === 'ar'
+                    ? 'مشاهدة العروض على قناة Fourth Wall الرسمية'
+                    : 'Watch Demos on Official Fourth Wall Channel'}
                 </h4>
                 <p className="text-xs text-gray-300 max-w-md mb-4 leading-relaxed font-sans">
                   {lang === 'ar'
-                    ? 'شاهد جولات تفاعلية ومحاكاة لميزات التطبيق وواجهات المستخدم على القناة الرسمية للمهندس أحمد البيلي على يوتيوب.'
-                    : 'Watch interactive app walkthroughs, feature showcases, and UI demonstrations on Ahmed El-Bialy\'s YouTube channel.'}
+                    ? 'شاهد جولات تفاعلية وقوائم تشغيل شاملة لميزات التطبيقات على قناة Fourth Wall الرسمية على يوتيوب.'
+                    : 'Watch interactive app walkthroughs, feature playlists, and UI demonstrations on the official Fourth Wall YouTube channel.'}
                 </p>
                 <a
                   href={youtubeChannelUrl}
@@ -128,7 +146,11 @@ export const VideoDemoModal: React.FC<VideoDemoModalProps> = ({
                   className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition-all shadow-lg shadow-red-600/30 whitespace-nowrap"
                 >
                   <Play size={14} fill="currentColor" />
-                  <span>{lang === 'ar' ? 'فتح قناة اليوتيوب (@ahmedel-bialy)' : 'Open YouTube Channel (@ahmedel-bialy)'}</span>
+                  <span>
+                    {lang === 'ar'
+                      ? 'فتح قناة Fourth Wall (@4thWallHQ)'
+                      : 'Open Fourth Wall (@4thWallHQ)'}
+                  </span>
                   <ExternalLink size={13} />
                 </a>
               </div>
@@ -138,7 +160,7 @@ export const VideoDemoModal: React.FC<VideoDemoModalProps> = ({
             <div className="p-3.5 sm:p-4 bg-slate-50 dark:bg-[#141624] border-t border-slate-200 dark:border-white/5 flex items-center justify-between gap-2 text-xs">
               <span className="text-slate-600 dark:text-gray-400 font-mono text-[11px] flex items-center gap-1.5 truncate">
                 <Sparkles size={12} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
-                <span>YouTube: @ahmedel-bialy</span>
+                <span>Fourth Wall · @4thWallHQ</span>
               </span>
               <a
                 href={targetRedirectUrl}

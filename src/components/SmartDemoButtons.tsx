@@ -9,6 +9,7 @@ interface SmartDemoButtonsProps {
   fullWidthOnRow?: boolean;
   stopPropagation?: boolean;
   onWatchDemo?: (videoUrl: string) => void;
+  onWatchPlaylist?: (playlistUrl: string) => void;
 }
 
 export const SmartDemoButtons: React.FC<SmartDemoButtonsProps> = ({
@@ -17,6 +18,7 @@ export const SmartDemoButtons: React.FC<SmartDemoButtonsProps> = ({
   fullWidthOnRow = false,
   stopPropagation = true,
   onWatchDemo,
+  onWatchPlaylist,
 }) => {
   const { t } = useLanguage();
 
@@ -80,25 +82,46 @@ export const SmartDemoButtons: React.FC<SmartDemoButtonsProps> = ({
       </a>
     );
 
+  const playlistHandler = onWatchPlaylist || onWatchDemo;
+  const renderPlaylistButton = (playlistUrl: string) =>
+    playlistHandler ? (
+      <button
+        type="button"
+        onClick={(e) => {
+          handleStop(e);
+          playlistHandler(playlistUrl);
+        }}
+        className={youtubePlaylistBtnClass}
+      >
+        <ListVideo
+          size={14}
+          className="shrink-0 transition-transform duration-200 group-hover/demo:scale-110"
+        />
+        <span>{t.projects.actions.fullDemo}</span>
+      </button>
+    ) : (
+      <a
+        href={playlistUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={handleStop}
+        className={youtubePlaylistBtnClass}
+      >
+        <ListVideo
+          size={14}
+          className="shrink-0 transition-transform duration-200 group-hover/demo:scale-110"
+        />
+        <span>{t.projects.actions.fullDemo}</span>
+      </a>
+    );
+
   return (
     <>
       {/* Case A: Both demoVideoUrl (latest update -> Watch Demo) AND playlistUrl (full playlist -> Full Demo) */}
       {resolved.mode === 'fullDemoAndPlaylist' && resolved.demoVideoUrl && (
         <>
           {renderWatchButton(resolved.demoVideoUrl)}
-          <a
-            href={resolved.playlistUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={handleStop}
-            className={youtubePlaylistBtnClass}
-          >
-            <ListVideo
-              size={14}
-              className="shrink-0 transition-transform duration-200 group-hover/demo:scale-110"
-            />
-            <span>{t.projects.actions.fullDemo}</span>
-          </a>
+          {resolved.playlistUrl && renderPlaylistButton(resolved.playlistUrl)}
         </>
       )}
 
@@ -108,21 +131,9 @@ export const SmartDemoButtons: React.FC<SmartDemoButtonsProps> = ({
         renderWatchButton(resolved.demoVideoUrl)}
 
       {/* Case C: Only playlistUrl (full playlist walkthrough) -> Full Demo */}
-      {resolved.mode === 'playlistOnly' && resolved.playlistUrl && (
-        <a
-          href={resolved.playlistUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={handleStop}
-          className={youtubePlaylistBtnClass}
-        >
-          <ListVideo
-            size={14}
-            className="shrink-0 transition-transform duration-200 group-hover/demo:scale-110"
-          />
-          <span>{t.projects.actions.fullDemo}</span>
-        </a>
-      )}
+      {resolved.mode === 'playlistOnly' &&
+        resolved.playlistUrl &&
+        renderPlaylistButton(resolved.playlistUrl)}
 
       {/* Case D: Hosted web live demo (non-YouTube) -> Live Demo */}
       {resolved.mode === 'webLiveDemo' && resolved.webLiveDemoUrl && (

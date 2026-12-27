@@ -19,6 +19,7 @@ export interface GitHubRepo {
   coverImages?: string[];
   discoveredScreenshots?: string[];
   candidateCoverUrls?: string[];
+  pubspecTechs?: string[];
   liveDemoUrl?: string;
   playlistUrl?: string;
   googlePlayUrl?: string;
@@ -1293,6 +1294,57 @@ export function extractYouTubeVideoId(url?: string | null): string | null {
   return null;
 }
 
+/**
+ * Extracts a YouTube playlist ID (e.g. PL...) from playlist?list=... or watch?v=...&list=...
+ */
+export function extractYouTubePlaylistId(url?: string | null): string | null {
+  if (!url) return null;
+  try {
+    const clean = url.trim().replace(/[)\]"'>.,;]+$/, '');
+    const match = clean.match(/[?&]list=([a-zA-Z0-9_-]+)/i);
+    if (match && match[1]) {
+      return match[1];
+    }
+  } catch {}
+  return null;
+}
+
+/**
+ * Extracts verified Dart/Flutter package dependencies from a repository's pubspec.yaml
+ * so newly pushed apps (e.g., Supabase, Hive, BLoC, Dio) are auto-categorized cleanly.
+ */
+export function extractPubspecDependencies(yamlText?: string | null): string[] {
+  if (!yamlText || typeof yamlText !== 'string') return [];
+  const lower = yamlText.toLowerCase();
+  const found = new Set<string>();
+
+  const hasDep = (pkg: string) =>
+    new RegExp(`(?:^|\\n)\\s*${pkg}\\s*:`, 'i').test(lower);
+
+  if (hasDep('supabase_flutter') || hasDep('supabase')) found.add('supabase');
+  if (hasDep('flutter_bloc') || hasDep('bloc')) found.add('bloc');
+  if (hasDep('hive') || hasDep('hive_ce') || hasDep('hive_flutter') || hasDep('hive_ce_flutter')) {
+    found.add('hive-ce');
+  }
+  if (hasDep('dio')) found.add('dio');
+  if (hasDep('retrofit')) found.add('retrofit');
+  if (
+    hasDep('firebase_core') ||
+    hasDep('cloud_firestore') ||
+    hasDep('firebase_auth') ||
+    hasDep('firebase_storage')
+  ) {
+    found.add('firebase');
+  }
+  if (hasDep('sqflite') || hasDep('drift')) found.add('sqflite');
+  if (hasDep('provider')) found.add('provider');
+  if (hasDep('flutter_riverpod') || hasDep('riverpod')) found.add('riverpod');
+  if (hasDep('go_router')) found.add('go-router');
+  if (hasDep('get_it')) found.add('dependency-injection');
+
+  return Array.from(found);
+}
+
 function cleanExtractedUrl(url: string): string {
   return url.replace(/[)\]"'>.,;]+$/, '').trim();
 }
@@ -2285,6 +2337,13 @@ export async function fetchAllReposLiveMetadata(
   return results;
 }
 
+export interface GitHubSyncHealth {
+  authenticated?: boolean;
+  rateLimitRemaining?: number | null;
+  rateLimitLimit?: number | null;
+  fetchedAt?: string;
+}
+
 export interface ConsolidatedGitHubPortfolio {
   stats: GitHubStats;
   repos: GitHubRepo[];
@@ -2292,6 +2351,7 @@ export interface ConsolidatedGitHubPortfolio {
   liveMediaMap: Record<string, RepoLiveMetadata>;
   isServerCached?: boolean;
   isFallback?: boolean;
+  syncHealth?: GitHubSyncHealth;
 }
 
 export function getCachedConsolidatedPortfolio(
@@ -2446,6 +2506,7 @@ export async function fetchConsolidatedGitHubPortfolio(
 
         const liveMediaMap: Record<string, RepoLiveMetadata> = {};
         const rawReadmes: Record<string, string> = json.rawReadmes || {};
+        const rawPubspecs: Record<string, string> = json.rawPubspecs || {};
         const screenshotsMap: Record<string, { coverUrl?: string; coverImages?: string[]; screens?: string[] }> =
           json.screenshotsMap || {};
         const allNames = Array.from(
@@ -2460,6 +2521,12 @@ export async function fetchConsolidatedGitHubPortfolio(
             rawReadmes[name] ||
             Object.entries(rawReadmes).find(([rk]) => rk.toLowerCase() === name.toLowerCase())?.[1] ||
             null;
+          const rawPubspec =
+            rawPubspecs[name] ||
+            Object.entries(rawPubspecs).find(([pk]) => pk.toLowerCase() === name.toLowerCase())?.[1] ||
+            null;
+          const pubspecTechs = extractPubspecDependencies(rawPubspec);
+
           const screensEntry =
             screenshotsMap[name] ||
             Object.entries(screenshotsMap).find(([sk]) => sk.toLowerCase() === name.toLowerCase())?.[1];
@@ -2476,6 +2543,10 @@ export async function fetchConsolidatedGitHubPortfolio(
 
           const repoMatch = repos.find((r) => r.name.toLowerCase() === name.toLowerCase());
           if (repoMatch) {
+            if (pubspecTechs.length > 0) {
+              repoMatch.pubspecTechs = pubspecTechs;
+              repoMatch.topics = Array.from(new Set([...(repoMatch.topics || []), ...pubspecTechs]));
+            }
             if (discoveredCovers.length > 0) {
               repoMatch.coverImages = discoveredCovers;
               repoMatch.coverImageUrl = discoveredCovers[0];
@@ -2522,6 +2593,7 @@ export async function fetchConsolidatedGitHubPortfolio(
           releasesMap,
           liveMediaMap,
           isServerCached: Boolean(json.cached),
+          syncHealth: json.syncHealth,
         };
 
         if (typeof window !== 'undefined') {
@@ -2614,17 +2686,33 @@ export async function fetchConsolidatedGitHubPortfolio(
       const liveMediaMap: Record<string, RepoLiveMetadata> = {};
       const targetRepos = liveStatsAndRepos.repos.slice(0, 15);
       const directReadmes: Record<string, string | null> = {};
+      const directPubspecs: Record<string, string | null> = {};
       const directAssets: Record<string, { coverImages: string[]; screens: string[] }> = {};
 
       await Promise.all(
         targetRepos.map(async (r) => {
           const branches = Array.from(new Set([r.default_branch || 'main', 'main', 'master']));
-          const [readmeText, assets] = await Promise.all([
+          const [readmeText, pubspecText, assets] = await Promise.all([
             (async () => {
               for (const branch of branches) {
                 try {
                   const rawRes = await fetch(
                     `https://raw.githubusercontent.com/${encodeURIComponent(cleanUsername)}/${encodeURIComponent(r.name)}/${encodeURIComponent(branch)}/README.md`,
+                    { cache: forceRefresh ? 'no-store' : 'default' }
+                  );
+                  if (rawRes.ok) {
+                    const text = await rawRes.text();
+                    if (text && text.length > 10) return text;
+                  }
+                } catch {}
+              }
+              return null;
+            })(),
+            (async () => {
+              for (const branch of branches) {
+                try {
+                  const rawRes = await fetch(
+                    `https://raw.githubusercontent.com/${encodeURIComponent(cleanUsername)}/${encodeURIComponent(r.name)}/${encodeURIComponent(branch)}/pubspec.yaml`,
                     { cache: forceRefresh ? 'no-store' : 'default' }
                   );
                   if (rawRes.ok) {
@@ -2644,6 +2732,7 @@ export async function fetchConsolidatedGitHubPortfolio(
           ]);
 
           directReadmes[r.name] = readmeText;
+          directPubspecs[r.name] = pubspecText;
           if (assets.ok) {
             directAssets[r.name] = {
               coverImages: assets.coverImages,
@@ -2655,6 +2744,11 @@ export async function fetchConsolidatedGitHubPortfolio(
 
       liveStatsAndRepos.repos.forEach((r) => {
         const rawReadme = directReadmes[r.name] || null;
+        const pubspecTechs = extractPubspecDependencies(directPubspecs[r.name]);
+        if (pubspecTechs.length > 0) {
+          r.pubspecTechs = pubspecTechs;
+          r.topics = Array.from(new Set([...(r.topics || []), ...pubspecTechs]));
+        }
         const parsedLinks = parseLinksFromReadme(rawReadme);
         const known = KNOWN_REPO_MEDIA[r.name] || KNOWN_REPO_MEDIA[r.name.toLowerCase()] || {};
         const assets = directAssets[r.name];

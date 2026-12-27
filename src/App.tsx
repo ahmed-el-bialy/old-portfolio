@@ -18,36 +18,26 @@ import { Navbar, NavTab } from './components/Navbar';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { CustomCursor } from './components/CustomCursor';
 import { HeroSection } from './components/HeroSection';
-import { OverviewProjectsPreview } from './components/OverviewProjectsPreview';
-import { FourthWallYouTubeSection } from './components/FourthWallYouTubeSection';
 import { AboutSection } from './components/AboutSection';
+import { ProjectsSection } from './components/ProjectsSection';
 import { HowIWorkSection } from './components/HowIWorkSection';
+import { StackSection } from './components/StackSection';
+import { ExperienceSection } from './components/ExperienceSection';
+import { ContactSection } from './components/ContactSection';
+import { FAQSection } from './components/FAQSection';
 import type { MeetingType } from './components/BookingMeetingModal';
 import { ThemeRevealOverlay } from './components/ThemeRevealOverlay';
 import { BrandLogoMark } from './components/BrandLogoMark';
-import { PageSkeletonLoader } from './components/PageSkeletonLoader';
 import { OpeningBootOverlay } from './components/OpeningBootOverlay';
 import { LanguageTransitionOverlay } from './components/LanguageTransitionOverlay';
 import { preloadImageUrls } from './components/ImageWithSkeleton';
 import { VERIFIED_REPO_SCREENSHOTS } from './services/githubService';
-import { Github, Linkedin, Youtube, Mail, RefreshCw, ArrowUp, Terminal, Sparkles } from 'lucide-react';
-import { WhatsAppLogo, TikTokLogo, InstagramLogo } from './components/TechLogos';
+import { Github, Linkedin, Youtube, Mail, RefreshCw, ArrowUp } from 'lucide-react';
+import { WhatsAppLogo, TikTokLogo, InstagramLogo, FacebookLogo } from './components/TechLogos';
 import { useLanguage } from './context/LanguageContext';
 import { ModalLoadingFallback } from './components/ModalLoadingFallback';
 
-// Shared module loaders so both React.lazy and idle/hover prefetch reuse exact promises
-const loadProjectsSection = () =>
-  import('./components/ProjectsSection').then((m) => ({ default: m.ProjectsSection }));
-const loadExperienceSection = () =>
-  import('./components/ExperienceSection').then((m) => ({ default: m.ExperienceSection }));
-const loadStackSection = () =>
-  import('./components/StackSection').then((m) => ({ default: m.StackSection }));
-const loadContactSection = () =>
-  import('./components/ContactSection').then((m) => ({ default: m.ContactSection }));
-const loadFAQSection = () =>
-  import('./components/FAQSection').then((m) => ({ default: m.FAQSection }));
-const loadTerminalModal = () =>
-  import('./components/TerminalEasterEggModal').then((m) => ({ default: m.TerminalEasterEggModal }));
+// Lazy-load global modals so initial paint stays crisp
 const loadContactModal = () =>
   import('./components/ContactModal').then((m) => ({ default: m.ContactModal }));
 const loadResumeModal = () =>
@@ -57,13 +47,6 @@ const loadBookingModal = () =>
 const loadProjectDetailsModal = () =>
   import('./components/ProjectDetailsModal').then((m) => ({ default: m.ProjectDetailsModal }));
 
-// Lazy-load secondary views & modals for faster first-paint loading
-const ProjectsSection = lazy(loadProjectsSection);
-const ExperienceSection = lazy(loadExperienceSection);
-const StackSection = lazy(loadStackSection);
-const ContactSection = lazy(loadContactSection);
-const FAQSection = lazy(loadFAQSection);
-const TerminalEasterEggModal = lazy(loadTerminalModal);
 const ContactModal = lazy(loadContactModal);
 const ResumeModal = lazy(loadResumeModal);
 const BookingMeetingModal = lazy(loadBookingModal);
@@ -80,13 +63,33 @@ const queryClient = new QueryClient({
   },
 });
 
+const HASH_TO_TAB_MAP: Record<string, NavTab> = {
+  overview: 'overview',
+  about: 'overview',
+  projects: 'projects',
+  'fourth-wall': 'projects',
+  features: 'features',
+  stack: 'features',
+  experience: 'experience',
+  contact: 'contact',
+  faq: 'contact',
+};
+
+const SECTION_OBSERVE_IDS = [
+  'overview',
+  'about',
+  'projects',
+  'features',
+  'stack',
+  'experience',
+  'contact',
+  'faq',
+] as const;
+
 function resolveInitialTab(): NavTab {
   if (typeof window === 'undefined') return 'overview';
   const hash = window.location.hash.replace('#', '').toLowerCase();
-  if (hash === 'projects') return 'projects';
-  if (hash === 'experience' || hash === 'stack') return 'experience';
-  if (hash === 'contact' || hash === 'faq') return 'contact';
-  return 'overview';
+  return HASH_TO_TAB_MAP[hash] || 'overview';
 }
 
 interface MappedStorePortfolio {
@@ -150,7 +153,6 @@ export default function App() {
   const [isResumeOpen, setIsResumeOpen] = useState(false);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
-  const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [bookingInitialType, setBookingInitialType] = useState<MeetingType | null>(null);
   const [heroInspectedProject, setHeroInspectedProject] = useState<Project | null>(null);
   const [heroInspectedScreenIndex, setHeroInspectedScreenIndex] = useState<number>(0);
@@ -159,7 +161,6 @@ export default function App() {
     resume: false,
     booking: false,
     project: false,
-    terminal: false,
   });
 
   useEffect(() => {
@@ -175,16 +176,13 @@ export default function App() {
     if (heroInspectedProject && !mountedModals.project)
       setMountedModals((m) => ({ ...m, project: true }));
   }, [heroInspectedProject, mountedModals.project]);
-  useEffect(() => {
-    if (isTerminalOpen && !mountedModals.terminal)
-      setMountedModals((m) => ({ ...m, terminal: true }));
-  }, [isTerminalOpen, mountedModals.terminal]);
   const [liveRepoCount, setLiveRepoCount] = useState<number>(13);
   const [liveRepos, setLiveRepos] = useState<GitHubRepo[]>([]);
   const [storeDataFallback, setStoreDataFallback] = useState<boolean>(false);
   const [liveCvData, setLiveCvData] = useState<ParsedProfileData | null>(null);
   const [isRefreshingCv, setIsRefreshingCv] = useState<boolean>(false);
   const lastWebhookPushRef = useRef<string | null>(null);
+  const manualScrollLockUntilRef = useRef<number>(0);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -365,7 +363,11 @@ export default function App() {
   // Pre-warm primary Hero portrait & showcase cover during initial load
   useEffect(() => {
     const revioFirst = VERIFIED_REPO_SCREENSHOTS.Revio?.[0];
-    preloadImageUrls([DEFAULT_PROFILE.avatarUrl, ...(revioFirst ? [revioFirst] : [])]);
+    preloadImageUrls([
+      ...(DEFAULT_PROFILE.avatarLocalUrl ? [DEFAULT_PROFILE.avatarLocalUrl] : []),
+      DEFAULT_PROFILE.avatarUrl,
+      ...(revioFirst ? [revioFirst] : []),
+    ]);
   }, []);
 
   // Keep Egypt local time fresh
@@ -397,27 +399,6 @@ export default function App() {
       active = false;
     };
   }, [lang]);
-
-  // Global CLI Easter Egg listener: typing "ahmed" outside input/textarea
-  useEffect(() => {
-    let buffer = '';
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const tagName = target?.tagName?.toLowerCase();
-      if (tagName === 'input' || tagName === 'textarea' || target?.isContentEditable) {
-        return;
-      }
-      if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
-
-      buffer = (buffer + e.key.toLowerCase()).slice(-5);
-      if (buffer === 'ahmed') {
-        buffer = '';
-        setIsTerminalOpen(true);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
 
   type ViewTransitionLike = {
@@ -625,15 +606,111 @@ export default function App() {
     };
   }, [handleManualRefresh]);
 
+  const scrollToSection = useCallback((targetId: string, updateHash = true) => {
+    if (typeof window === 'undefined') return;
+    const cleanId = targetId.replace(/^#/, '').toLowerCase();
+    const mappedTab = HASH_TO_TAB_MAP[cleanId] || 'overview';
+    manualScrollLockUntilRef.current = Date.now() + 750;
+    setActiveTab(mappedTab);
+
+    const url = new URL(window.location.href);
+    const hadProjectParam = url.searchParams.has('project');
+    if (hadProjectParam) {
+      url.searchParams.delete('project');
+    }
+    if (updateHash) {
+      const targetHash = `#${cleanId}`;
+      if (window.location.hash !== targetHash || hadProjectParam) {
+        window.history.replaceState(null, '', `${url.pathname}${url.search}${targetHash}`);
+      }
+    }
+
+    if (cleanId === 'overview') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const el = document.getElementById(cleanId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
+  // Scroll cleanly to initial hash anchor once boot splash is inactive or page mounts
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialHash = window.location.hash.replace('#', '').toLowerCase();
+    if (!initialHash || initialHash === 'overview') return;
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(initialHash);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   // Sync URL hash changes
   useEffect(() => {
     const onHashChange = () => {
-      setActiveTab(resolveInitialTab());
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const hashId = window.location.hash.replace('#', '').toLowerCase() || 'overview';
+      scrollToSection(hashId, false);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [scrollToSection]);
+
+  // Continuous IntersectionObserver Scroll-Spy for unified single-page navigation
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return;
+
+    const visibleMap = new Map<string, number>();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (Date.now() < manualScrollLockUntilRef.current) return;
+
+        entries.forEach((entry) => {
+          const id = entry.target.id;
+          if (!id) return;
+          if (entry.isIntersecting) {
+            visibleMap.set(id, entry.intersectionRatio);
+          } else {
+            visibleMap.delete(id);
+          }
+        });
+
+        if (window.scrollY < 90) {
+          setActiveTab('overview');
+          return;
+        }
+
+        let bestId: string | null = null;
+        let bestRatio = -1;
+        visibleMap.forEach((ratio, id) => {
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestId = id;
+          }
+        });
+
+        if (bestId && HASH_TO_TAB_MAP[bestId]) {
+          setActiveTab(HASH_TO_TAB_MAP[bestId]);
+        }
+      },
+      {
+        rootMargin: '-22% 0px -55% 0px',
+        threshold: [0, 0.15, 0.35, 0.6],
+      }
+    );
+
+    SECTION_OBSERVE_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [lang]);
 
   // Deep-link ?project=<repoName> opening support
   const deepLinkedProjectRef = useRef<string | null>(null);
@@ -679,26 +756,13 @@ export default function App() {
     }
   }, [liveRepos, inspectHeroProjectSafely]);
 
-  const prefetchTab = useCallback((tab: NavTab) => {
-    if (tab === 'projects') {
-      loadProjectsSection().catch(() => {});
-    } else if (tab === 'experience') {
-      loadExperienceSection().catch(() => {});
-      loadStackSection().catch(() => {});
-    } else if (tab === 'contact') {
-      loadContactSection().catch(() => {});
-      loadFAQSection().catch(() => {});
-    }
+  const prefetchTab = useCallback((_tab: NavTab) => {
+    // Sections render inline in unified single-page architecture; no chunk fetch required
   }, []);
 
-  // Preload secondary views & global modals silently during idle time
+  // Preload global modals silently during idle time
   useEffect(() => {
     const timer = setTimeout(() => {
-      loadExperienceSection().catch(() => {});
-      loadStackSection().catch(() => {});
-      loadProjectsSection().catch(() => {});
-      loadContactSection().catch(() => {});
-      loadFAQSection().catch(() => {});
       loadContactModal().catch(() => {});
       loadResumeModal().catch(() => {});
       loadBookingModal().catch(() => {});
@@ -717,27 +781,13 @@ export default function App() {
   }, []);
 
   const handleNavigate = (tab: NavTab) => {
-    prefetchTab(tab);
-    setActiveTab(tab);
-    if (typeof window !== 'undefined') {
-      const targetHash = `#${tab}`;
-      const url = new URL(window.location.href);
-      const hadProjectParam = url.searchParams.has('project');
-      if (hadProjectParam) {
-        url.searchParams.delete('project');
-      }
-      if (window.location.hash !== targetHash || hadProjectParam) {
-        window.history.replaceState(null, '', `${url.pathname}${url.search}${targetHash}`);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    scrollToSection(tab);
   };
 
   const anyModalOpen =
     isResumeOpen ||
     isContactOpen ||
     isBookingOpen ||
-    isTerminalOpen ||
     Boolean(heroInspectedProject);
 
   return (
@@ -790,130 +840,61 @@ export default function App() {
           isAnyModalOpen={anyModalOpen}
         />
 
-        {/* Focused Multi-View Main Stage with Atomic Language/Dir Sync & Full-Height Suspense */}
+        {/* Unified Continuous Single-Page Portfolio with Atomic Language/Dir Sync */}
         <main id="main-content" className="relative z-10 flex-1 min-h-dvh pb-24 md:pb-12">
-          <div key={`stage-${lang}`} dir={dir} className="w-full">
-            {activeTab === 'overview' && (
-              <motion.div
-                key="view-overview"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-              >
-                <HeroSection
-                  profile={profile}
-                  isDark={isDark}
-                  entryReady={!showInitialSplash}
-                  onOpenContact={() => setIsContactOpen(true)}
-                  onOpenResume={() => setIsResumeOpen(true)}
-                  onOpenBooking={() => openBookingModal(null)}
-                  onExploreProjects={() => handleNavigate('projects')}
-                  onInspectRevio={handleInspectRevio}
-                  onInspectProject={inspectHeroProjectSafely}
-                  totalReposCount={liveRepoCount}
-                  isStoreFallback={storeDataFallback}
-                  onRetryStoreSync={handleManualRefresh}
-                />
-                <AboutSection onExploreExperience={() => handleNavigate('experience')} />
-                <OverviewProjectsPreview
-                  githubUsername={profile.githubUsername}
-                  onExploreAllProjects={() => handleNavigate('projects')}
-                />
-                <FourthWallYouTubeSection variant="overview" />
-                <Suspense fallback={null}>
-                  <StackSection
-                    variant="overview"
-                    isDark={isDark}
-                    onInspectProject={inspectHeroProjectSafely}
-                    onExploreFullStack={() => handleNavigate('experience')}
-                  />
-                </Suspense>
-                <HowIWorkSection
-                  onOpenBooking={() => openBookingModal('discovery-cal')}
-                  onExploreProjects={() => handleNavigate('projects')}
-                />
-              </motion.div>
-            )}
+          <motion.div
+            key={`stage-${lang}`}
+            dir={dir}
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="w-full"
+          >
+            <HeroSection
+              profile={profile}
+              isDark={isDark}
+              entryReady={!showInitialSplash}
+              onOpenContact={() => setIsContactOpen(true)}
+              onOpenResume={() => setIsResumeOpen(true)}
+              onOpenBooking={() => openBookingModal(null)}
+              onExploreProjects={() => handleNavigate('projects')}
+              onExploreFeatures={() => handleNavigate('features')}
+              onInspectRevio={handleInspectRevio}
+              onInspectProject={inspectHeroProjectSafely}
+              totalReposCount={liveRepoCount}
+              isStoreFallback={storeDataFallback}
+              onRetryStoreSync={handleManualRefresh}
+            />
 
-            {activeTab === 'projects' && (
-              <motion.div
-                key="view-projects"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-              >
-                <Suspense
-                  fallback={
-                    <PageSkeletonLoader
-                      view="projects"
-                      isDark={isDark}
-                      fullScreen={true}
-                      showProgress={true}
-                    />
-                  }
-                >
-                  <ProjectsSection
-                    currentGithubUser={profile.githubUsername}
-                    onRepoCountChange={setLiveRepoCount}
-                    isDark={isDark}
-                  />
-                </Suspense>
-              </motion.div>
-            )}
+            <AboutSection onExploreExperience={() => handleNavigate('experience')} />
 
-            {activeTab === 'experience' && (
-              <motion.div
-                key="view-experience"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-              >
-                <Suspense
-                  fallback={
-                    <PageSkeletonLoader
-                      view="experience"
-                      isDark={isDark}
-                      fullScreen={true}
-                      showProgress={true}
-                    />
-                  }
-                >
-                  <ExperienceSection onOpenResume={() => setIsResumeOpen(true)} />
-                  <StackSection
-                    isDark={isDark}
-                    onInspectProject={inspectHeroProjectSafely}
-                  />
-                </Suspense>
-              </motion.div>
-            )}
+            <ProjectsSection
+              currentGithubUser={profile.githubUsername}
+              onRepoCountChange={setLiveRepoCount}
+              isDark={isDark}
+            />
 
-            {activeTab === 'contact' && (
-              <motion.div
-                key="view-contact"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-              >
-                <Suspense
-                  fallback={
-                    <PageSkeletonLoader
-                      view="contact"
-                      isDark={isDark}
-                      fullScreen={true}
-                      showProgress={true}
-                    />
-                  }
-                >
-                  <ContactSection
-                    profile={profile}
-                    onOpenBooking={openBookingModal}
-                    onOpenResume={() => setIsResumeOpen(true)}
-                  />
-                  <FAQSection />
-                </Suspense>
-              </motion.div>
-            )}
-          </div>
+            <HowIWorkSection
+              onOpenBooking={() => openBookingModal('discovery-cal')}
+              onExploreProjects={() => handleNavigate('projects')}
+            />
+
+            <StackSection
+              isDark={isDark}
+              liveRepos={liveRepos}
+              onInspectProject={inspectHeroProjectSafely}
+            />
+
+            <ExperienceSection onOpenResume={() => setIsResumeOpen(true)} />
+
+            <ContactSection
+              profile={profile}
+              onOpenBooking={openBookingModal}
+              onOpenResume={() => setIsResumeOpen(true)}
+            />
+
+            <FAQSection />
+          </motion.div>
         </main>
 
         {/* Circular Reveal Theme Switcher CSS Fallback */}
@@ -944,8 +925,7 @@ export default function App() {
                 isContactOpen ||
                 isResumeOpen ||
                 isBookingOpen ||
-                Boolean(heroInspectedProject) ||
-                isTerminalOpen
+                Boolean(heroInspectedProject)
               }
             />
           }
@@ -993,14 +973,6 @@ export default function App() {
               }}
               project={heroInspectedProject}
               initialScreenIndex={heroInspectedScreenIndex}
-            />
-          )}
-
-          {mountedModals.terminal && (
-            <TerminalEasterEggModal
-              isOpen={isTerminalOpen}
-              onClose={() => setIsTerminalOpen(false)}
-              onNavigateTab={handleNavigate}
             />
           )}
         </Suspense>
@@ -1063,13 +1035,13 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Action Controls: Refresh Cache + Interactive AI CLI (Center) */}
-              <div className="lg:col-span-4 flex flex-wrap items-center justify-center gap-2.5">
+              {/* Action Controls: Refresh Cache (Center) */}
+              <div className="lg:col-span-3 flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleManualRefresh}
                   disabled={isSyncing}
-                  className="btn-kinetic flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#0f1117] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-[#f1f5f9] hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-mono font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[44px] sm:min-h-[38px]"
+                  className="btn-kinetic flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-[#0f1117] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-[#f1f5f9] hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-mono font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[44px] sm:min-h-[38px]"
                   title="Refresh GitHub repository & Play stats cache"
                 >
                   <RefreshCw
@@ -1084,22 +1056,10 @@ export default function App() {
                       : t.footer.refreshData}
                   </span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsTerminalOpen(true)}
-                  className="btn-kinetic flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-[#0f1117] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-[#0369a1] dark:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-mono font-bold transition-colors cursor-pointer min-h-[44px] sm:min-h-[38px]"
-                  title="Open AI-Powered Developer CLI Inspector"
-                  aria-label="Open Developer AI CLI"
-                >
-                  <Terminal size={13} className="text-[#0369a1] dark:text-[#38bdf8]" />
-                  <span>{lang === 'ar' ? 'الطرفية AI CLI' : 'AI CLI'}</span>
-                  <Sparkles size={11} className="text-[#0369a1] dark:text-[#38bdf8]" />
-                </button>
               </div>
 
               {/* Social Links Row (Right / Bottom) */}
-              <div className="lg:col-span-3 flex flex-wrap items-center justify-center lg:justify-end gap-2">
+              <div className="lg:col-span-4 flex flex-wrap items-center justify-center lg:justify-end gap-2">
                 <a
                   href={profile.githubUrl}
                   target="_blank"
@@ -1150,6 +1110,18 @@ export default function App() {
                 >
                   <InstagramLogo size={15} />
                 </a>
+                {(profile.facebookUrl || AHMED_CONFIG.socials.facebook) && (
+                  <a
+                    href={profile.facebookUrl || AHMED_CONFIG.socials.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl bg-white dark:bg-[#0f1117] border border-slate-200 dark:border-white/12 flex items-center justify-center hover:border-[#0284ff]/45 hover:text-[#0369a1] dark:hover:text-[#38bdf8] transition-colors"
+                    title="Facebook"
+                    aria-label="Facebook"
+                  >
+                    <FacebookLogo size={15} />
+                  </a>
+                )}
                 <a
                   href={AHMED_CONFIG.socials.whatsapp}
                   target="_blank"

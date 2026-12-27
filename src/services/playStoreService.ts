@@ -9,6 +9,7 @@ export interface PlayStoreAppStats {
   downloads: string | null;
   rating: string | null;
   reviewsCount: string | null;
+  version?: string | null;
   updatedAt?: string | null;
   fallback?: boolean;
   fetchedAt?: string;
@@ -30,6 +31,7 @@ const DEFAULT_FALLBACK_STATS = (appId: string): PlayStoreAppStats => {
     downloads: isRevio ? '10+' : null,
     rating: null,
     reviewsCount: null,
+    version: null,
     updatedAt: null,
     fallback: true,
   };
@@ -65,6 +67,7 @@ export async function fetchPlayStoreAppStats(
         downloads: json.downloads || null,
         rating: json.rating || null,
         reviewsCount: json.reviewsCount || null,
+        version: json.version || null,
         updatedAt: json.updatedAt || null,
         fallback: Boolean(json.fallback),
         fetchedAt: json.fetchedAt,

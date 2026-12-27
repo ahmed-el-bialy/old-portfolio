@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Home,
   FolderGit2,
+  Layers,
   Briefcase,
   Mail,
   FileText,
@@ -17,14 +18,14 @@ import {
   Youtube,
   ArrowRight,
 } from 'lucide-react';
-import { WhatsAppLogo, TikTokLogo, InstagramLogo } from './TechLogos';
+import { WhatsAppLogo, TikTokLogo, InstagramLogo, FacebookLogo } from './TechLogos';
 import { BrandLogoMark } from './BrandLogoMark';
 import { AHMED_CONFIG } from '../data/config';
 import { DEFAULT_PROFILE } from '../data/portfolioData';
 import { useLanguage } from '../context/LanguageContext';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 
-export type NavTab = 'overview' | 'projects' | 'experience' | 'contact';
+export type NavTab = 'overview' | 'projects' | 'features' | 'experience' | 'contact';
 
 interface NavbarProps {
   activeTab: NavTab;
@@ -51,6 +52,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileDrawerRef = React.useRef<HTMLDivElement>(null);
   const profile = DEFAULT_PROFILE;
+  const facebookUrl = (profile.facebookUrl || AHMED_CONFIG.socials.facebook || '').trim();
 
   useAccessibleDialog(isMobileMenuOpen, () => setIsMobileMenuOpen(false), mobileDrawerRef);
 
@@ -67,6 +69,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   }> = [
     { id: 'overview', label: t.nav.overview, mobileLabel: t.nav.mobileNav.overview, icon: Home },
     { id: 'projects', label: t.nav.projects, mobileLabel: t.nav.mobileNav.projects, icon: FolderGit2 },
+    {
+      id: 'features',
+      label: lang === 'ar' ? 'المميزات والتقنيات' : 'Process & Stack',
+      mobileLabel: lang === 'ar' ? 'التقنيات' : 'Stack',
+      icon: Layers,
+    },
     { id: 'experience', label: t.nav.experience, mobileLabel: t.nav.mobileNav.experience, icon: Briefcase },
     { id: 'contact', label: t.nav.contact, mobileLabel: t.nav.mobileNav.contact, icon: Mail },
   ];
@@ -91,9 +99,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </button>
 
-          {/* Zone 2: 4 Clean Single-Line Navigation Links */}
+          {/* Zone 2: Clean Single-Line Scroll-Spy Navigation Links */}
           <nav
-            className="hidden md:flex items-center gap-6 lg:gap-8 shrink-0"
+            className="hidden md:flex items-center gap-5 lg:gap-7 shrink-0"
             aria-label="Primary Navigation"
           >
             {navItems.map((item) => {
@@ -110,7 +118,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       ? 'text-[#0369a1] dark:text-[#38bdf8]'
                       : 'text-slate-600 dark:text-[#94a3b8] hover:text-slate-900 dark:hover:text-[#f1f5f9]'
                   }`}
-                  aria-current={isActive ? 'page' : undefined}
+                  aria-current={isActive ? 'location' : undefined}
                 >
                   <span>{item.label}</span>
                   {isActive && (
@@ -208,12 +216,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* 2. Sleek Compact Mobile Bottom Dock (< 768px) */}
       <nav
-        className={`md:hidden fixed bottom-1.5 inset-x-3 max-w-sm mx-auto z-40 transition-transform duration-200 ${
+        className={`md:hidden fixed bottom-1.5 inset-x-2.5 max-w-md mx-auto z-40 transition-transform duration-200 ${
           isAnyModalOpen ? 'opacity-0 pointer-events-none translate-y-6' : 'opacity-100 translate-y-0'
         }`}
         aria-label="Mobile Bottom Navigation"
       >
-        <div className="bg-white/90 dark:bg-[#0f1117]/90 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 rounded-2xl shadow-md px-1 py-1 pb-[max(0.2rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-0.5">
+        <div className="bg-white/92 dark:bg-[#0f1117]/92 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 rounded-2xl shadow-md px-1 py-1 pb-[max(0.2rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-0.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -223,15 +231,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                 type="button"
                 onClick={() => handleTabClick(item.id)}
                 onTouchStart={() => onPrefetchTab?.(item.id)}
-                className={`relative flex flex-col items-center justify-center min-h-[44px] py-1 px-1 rounded-xl transition-colors cursor-pointer select-none ${
+                className={`relative flex flex-col items-center justify-center min-h-[44px] py-1 px-0.5 rounded-xl transition-colors cursor-pointer select-none ${
                   isActive
                     ? 'text-[#0369a1] dark:text-[#38bdf8] bg-[#0284ff]/10 dark:bg-[#38bdf8]/12 font-bold'
                     : 'text-slate-600 dark:text-[#94a3b8] hover:text-slate-900 dark:hover:text-[#f1f5f9] font-medium'
                 }`}
-                aria-current={isActive ? 'page' : undefined}
+                aria-current={isActive ? 'location' : undefined}
               >
-                <Icon size={16} />
-                <span className="text-[10px] mt-0.5 leading-tight whitespace-nowrap truncate max-w-full">
+                <Icon size={15} />
+                <span className="text-[9.5px] mt-0.5 leading-tight whitespace-nowrap truncate max-w-full">
                   {item.mobileLabel}
                 </span>
               </button>
@@ -402,6 +410,18 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <InstagramLogo size={17} />
               </a>
+              {facebookUrl && (
+                <a
+                  href={facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Facebook"
+                  aria-label="Facebook"
+                  className="w-11 h-11 rounded-xl flex items-center justify-center hover:text-[#0284ff] transition-colors"
+                >
+                  <FacebookLogo size={17} />
+                </a>
+              )}
             </div>
             </motion.div>
           </motion.div>

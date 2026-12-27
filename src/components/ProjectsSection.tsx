@@ -20,6 +20,7 @@ import {
   GitHubRepo,
   GitHubStats,
   fetchConsolidatedGitHubPortfolio,
+  getCachedConsolidatedPortfolio,
   ConsolidatedGitHubPortfolio,
   getLanguageColor,
   AHMED_DEFAULT_REPOS,
@@ -120,18 +121,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     queryFn: () => fetchConsolidatedGitHubPortfolio(githubUser),
     staleTime: 1000 * 60 * 5,
     refetchInterval: 1000 * 60 * 10,
-    placeholderData: () => {
-      if (typeof window !== 'undefined') {
-        try {
-          const cached = localStorage.getItem(`ahmed_consolidated_gh_v2_${githubUser}`);
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            if (parsed?.data) return parsed.data;
-          }
-        } catch {}
-      }
-      return undefined;
-    },
+    placeholderData: () => getCachedConsolidatedPortfolio(githubUser) || undefined,
   });
 
   const handleForceRefresh = async () => {
@@ -213,6 +203,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
         }.`,
       technologies: [
         repo.language || 'Dart',
+        ...(repo.pubspecTechs || []),
         ...(repo.topics || []),
         isDart ? 'Clean Architecture' : 'OOP',
         isDart ? 'BLoC/Cubit' : 'Design Patterns',
@@ -339,6 +330,13 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             combinedText.includes('firebase');
           if (!hasStorage) return false;
         }
+        if (frameworkFilter === 'supabase') {
+          const hasSupabase =
+            tagIds.includes('supabase') ||
+            tagLabels.includes('supabase') ||
+            combinedText.includes('supabase');
+          if (!hasSupabase) return false;
+        }
         if (frameworkFilter === 'api') {
           const hasApi =
             (readme?.apis && readme.apis.length > 0) ||
@@ -433,6 +431,13 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               text.includes('firebase');
             if (!hasStorage) return false;
           }
+          if (frameworkFilter === 'supabase') {
+            const hasSupabase =
+              tagIds.includes('supabase') ||
+              tagLabels.includes('supabase') ||
+              text.includes('supabase');
+            if (!hasSupabase) return false;
+          }
           if (frameworkFilter === 'api') {
             const hasApi =
               (readme?.apis && readme.apis.length > 0) ||
@@ -484,7 +489,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   return (
     <section
       id="projects"
-      className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16 sm:pt-28 sm:pb-20 transition-colors overflow-x-clip w-full"
+      className="scroll-mt-24 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-200/80 dark:border-white/[0.06] transition-colors overflow-x-clip w-full"
     >
       {/* Clean Page Header & Tab Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 mb-8 w-full">
@@ -496,9 +501,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               github.com/{githubUser}
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight [text-wrap:balance]">
+          <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight [text-wrap:balance]">
             {t.projects.title}
-          </h1>
+          </h2>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-2 max-w-xl">
             {t.projects.subtitle}
           </p>
@@ -583,6 +588,11 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
                   <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
                     {githubStats.isFromCache ? t.projects.hud.syncedCached : t.projects.hud.liveConnected}
+                    {portfolioData?.syncHealth?.authenticated
+                      ? lang === 'ar'
+                        ? ' · وصول موثق'
+                        : ' · Token Sync'
+                      : ''}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-1">
@@ -750,6 +760,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               { id: 'cubit', label: 'Cubit & BLoC' },
               { id: 'clean-arch', label: 'Clean Architecture' },
               { id: 'hive', label: lang === 'ar' ? 'Hive ومحلي' : 'Hive & Offline' },
+              { id: 'supabase', label: 'Supabase' },
               { id: 'api', label: 'REST APIs & TMDB' },
               { id: 'google-play', label: 'Google Play' },
             ].map((chip) => {

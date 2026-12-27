@@ -247,24 +247,6 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
     }
   }, [activeProject, activeLiveMedia, failedUrls]);
 
-  // Preload active app screens (current window + next) & primary screens of showcase apps on mount/switch
-  useEffect(() => {
-    const safeTotal = activeScreens.length;
-    const normIdx =
-      safeTotal > 0 ? ((screenIndex % safeTotal) + safeTotal) % safeTotal : 0;
-    const windowStart = Math.floor(normIdx / 4) * 4;
-    const urls = [
-      ...activeScreens.slice(windowStart, windowStart + 8).map((s) => s.src),
-      ...(SHOWCASE_REPO_ORDER.map((k) => VERIFIED_REPO_SCREENSHOTS[k]?.[0]).filter(
-        (u): u is string => typeof u === 'string' && u.trim().length > 0
-      )),
-    ];
-    preloadImageUrls(urls, markFailed);
-  }, [activeScreens, screenIndex, markFailed]);
-
-  if (!activeProject) return null;
-
-  const isRevio = activeProject.repoName.toLowerCase() === 'revio';
   const safeScreenCount = activeScreens.length;
   const normalizedIdx =
     safeScreenCount > 0 ? ((screenIndex % safeScreenCount) + safeScreenCount) % safeScreenCount : 0;
@@ -275,6 +257,22 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
   useEffect(() => {
     setIsLandscapeScreen(false);
   }, [currentScreen?.src]);
+
+  // Preload active app screens (current window + next) & primary screens of showcase apps on mount/switch
+  useEffect(() => {
+    const windowStart = Math.floor(normalizedIdx / 4) * 4;
+    const urls = [
+      ...activeScreens.slice(windowStart, windowStart + 8).map((s) => s.src),
+      ...(SHOWCASE_REPO_ORDER.map((k) => VERIFIED_REPO_SCREENSHOTS[k]?.[0]).filter(
+        (u): u is string => typeof u === 'string' && u.trim().length > 0
+      )),
+    ];
+    preloadImageUrls(urls, markFailed);
+  }, [activeScreens, normalizedIdx, markFailed]);
+
+  if (!activeProject) return null;
+
+  const isRevio = activeProject.repoName.toLowerCase() === 'revio';
 
   const { liveRelease, resolvedLinks, linksMapperFailed } = (() => {
     try {
@@ -402,7 +400,7 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
     <TiltCard
       maxTilt={2.5}
       glareOpacity={0.07}
-      className="card-shimmer overflow-hidden w-full h-full flex flex-col justify-between rounded-3xl border border-slate-200 dark:border-white/10 hover:border-[#0284ff]/35 bg-white dark:bg-[#0f1117]/95 backdrop-blur-xl p-4 sm:p-5 shadow-xl transition-colors"
+      className="card-shimmer overflow-hidden w-full h-full flex flex-col justify-between rounded-3xl border border-slate-200/90 dark:border-white/[0.1] hover:border-[#0284ff]/40 bg-white/95 dark:bg-[#0f1117]/88 backdrop-blur-xl p-4 sm:p-6 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 transition-colors"
     >
       {/* Interactive Multi-App Switcher Header */}
       <div className="space-y-3 pb-3.5 border-b border-slate-200/80 dark:border-white/8">
@@ -420,6 +418,11 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
             {isRevio && revioPlayStats?.rating && (
               <span className="font-display text-xs sm:text-[13px] font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap tabular-nums">
                 · ★ {revioPlayStats.rating}
+              </span>
+            )}
+            {isRevio && revioPlayStats?.version && (
+              <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">
+                · v{revioPlayStats.version}
               </span>
             )}
             {!isRevio && (
@@ -527,6 +530,7 @@ const RevioShowcaseStageContent: React.FC<RevioShowcaseStageProps> = ({
                           src={currentScreen.src}
                           alt={`${activeProject.name} ${currentScreen.label}`}
                           loading="eager"
+                          fetchPriority="high"
                           variant="phone"
                           onLoadError={() => markFailed(currentScreen.src)}
                           onImageDimensions={({ isLandscape }) =>

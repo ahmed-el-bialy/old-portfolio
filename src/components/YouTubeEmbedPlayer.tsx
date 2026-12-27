@@ -3,7 +3,8 @@ import { ExternalLink, Loader2, Youtube } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 interface YouTubeEmbedPlayerProps {
-  videoId: string;
+  videoId?: string;
+  playlistId?: string;
   title: string;
   youtubeUrl?: string;
   autoplay?: boolean;
@@ -12,6 +13,7 @@ interface YouTubeEmbedPlayerProps {
 
 export const YouTubeEmbedPlayer: React.FC<YouTubeEmbedPlayerProps> = ({
   videoId,
+  playlistId,
   title,
   youtubeUrl,
   autoplay = true,
@@ -44,7 +46,7 @@ export const YouTubeEmbedPlayer: React.FC<YouTubeEmbedPlayerProps> = ({
         settleTimerRef.current = null;
       }
     };
-  }, [videoId]);
+  }, [videoId, playlistId]);
 
   const handleIframeLoad = () => {
     if (settleTimerRef.current !== null) {
@@ -56,14 +58,29 @@ export const YouTubeEmbedPlayer: React.FC<YouTubeEmbedPlayerProps> = ({
     }, 180);
   };
 
-  const posterUrl = `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`;
-  const embedSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
-    videoId
-  )}?autoplay=${autoplay ? 1 : 0}&rel=0&modestbranding=1`;
+  const isPlaylistOnly = Boolean(playlistId && !videoId);
+  const posterUrl = videoId
+    ? `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`
+    : null;
+
+  const embedSrc = isPlaylistOnly
+    ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(
+        playlistId!
+      )}&autoplay=${autoplay ? 1 : 0}&rel=0&modestbranding=1`
+    : playlistId && videoId
+    ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+        videoId
+      )}?list=${encodeURIComponent(playlistId)}&autoplay=${autoplay ? 1 : 0}&rel=0&modestbranding=1`
+    : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+        videoId || ''
+      )}?autoplay=${autoplay ? 1 : 0}&rel=0&modestbranding=1`;
+
   const directWatchUrl =
     youtubeUrl && youtubeUrl.trim().length > 0
       ? youtubeUrl
-      : `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+      : playlistId && !videoId
+      ? `https://www.youtube.com/playlist?list=${encodeURIComponent(playlistId)}`
+      : `https://www.youtube.com/watch?v=${encodeURIComponent(videoId || '')}`;
 
   return (
     <div
@@ -92,7 +109,7 @@ export const YouTubeEmbedPlayer: React.FC<YouTubeEmbedPlayerProps> = ({
         }`}
       >
         {/* Blurred Video Poster Backdrop or Gradient Fallback */}
-        {!posterError ? (
+        {posterUrl && !posterError ? (
           <img
             src={posterUrl}
             alt=""
@@ -127,7 +144,11 @@ export const YouTubeEmbedPlayer: React.FC<YouTubeEmbedPlayerProps> = ({
 
           <div className="space-y-1">
             <p className="text-xs sm:text-sm font-bold text-white tracking-tight">
-              {lang === 'ar'
+              {isPlaylistOnly
+                ? lang === 'ar'
+                  ? 'جاري تجهيز وتشغيل قائمة العرض...'
+                  : 'Preparing & Loading Playlist...'
+                : lang === 'ar'
                 ? 'جاري تجهيز وتشغيل الفيديو...'
                 : 'Preparing & Loading Video...'}
             </p>

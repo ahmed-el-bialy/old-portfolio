@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -55,12 +55,19 @@ async function startServer() {
   const GITHUB_CACHE_TTL_MS = 1000 * 60 * 10; // 10 minutes
   const portfolioServerCache = new Map<string, CachedPortfolioEntry>();
 
+  const getGitHubToken = (): string => {
+    const raw = process.env.GITHUB_TOKEN || '';
+    const cleaned = raw.replace(/^["']|["']$/g, '').trim();
+    if (!cleaned || cleaned === 'MY_GITHUB_TOKEN') return '';
+    return cleaned;
+  };
+
   const githubHeaders = (): Record<string, string> => {
     const h: Record<string, string> = {
       Accept: 'application/vnd.github+json',
       'User-Agent': 'ahmed-el-bialy-portfolio-server',
     };
-    const token = process.env.GITHUB_TOKEN;
+    const token = getGitHubToken();
     if (token) {
       h.Authorization = `Bearer ${token}`;
     }
@@ -92,6 +99,26 @@ async function startServer() {
           `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/${encodeURIComponent(branch)}/README.md`,
           {},
           8000
+        );
+        if (res.ok) {
+          const text = await res.text();
+          if (text && text.trim().length > 10) {
+            return text;
+          }
+        }
+      } catch {}
+    }
+    return null;
+  }
+
+  async function fetchRawPubspecServer(username: string, repoName: string, defaultBranch: string): Promise<string | null> {
+    const branches = Array.from(new Set([defaultBranch || 'main', 'main', 'master']));
+    for (const branch of branches) {
+      try {
+        const res = await fetchWithTimeout(
+          `https://raw.githubusercontent.com/${encodeURIComponent(username)}/${encodeURIComponent(repoName)}/${encodeURIComponent(branch)}/pubspec.yaml`,
+          {},
+          7000
         );
         if (res.ok) {
           const text = await res.text();
@@ -665,26 +692,39 @@ async function startServer() {
 
       const userData = await userRes.json();
       const rawRepos = await reposRes.json();
+      const rateLimitRemainingRaw = reposRes.headers.get('x-ratelimit-remaining');
+      const rateLimitLimitRaw = reposRes.headers.get('x-ratelimit-limit');
+      const syncHealth = {
+        authenticated: Boolean(getGitHubToken()),
+        rateLimitRemaining: rateLimitRemainingRaw !== null ? Number(rateLimitRemainingRaw) : null,
+        rateLimitLimit: rateLimitLimitRaw !== null ? Number(rateLimitLimitRaw) : null,
+        fetchedAt: new Date().toISOString(),
+      };
       const reposList: any[] = Array.isArray(rawRepos)
         ? rawRepos.filter((r: any) => r?.name && r.name.toLowerCase() !== username.toLowerCase())
         : [];
 
-      // Fetch raw READMEs, releases, and /screenshots folder contents automatically for top repos
+      // Fetch raw READMEs, pubspec.yaml dependencies, releases, and /screenshots folder contents automatically for top repos
       const targetRepos = reposList.slice(0, 20);
       const rawReadmes: Record<string, string> = {};
+      const rawPubspecs: Record<string, string> = {};
       const releasesMap: Record<string, any> = {};
       const screenshotsMap: Record<string, { coverUrl?: string; coverImages: string[]; screens: string[] }> = {};
 
       await Promise.all(
         targetRepos.map(async (r: any) => {
           const branch = r.default_branch || 'main';
-          const [readme, release, screensInfo] = await Promise.all([
+          const [readme, pubspec, release, screensInfo] = await Promise.all([
             fetchRawReadmeTextServer(username, r.name, branch),
+            fetchRawPubspecServer(username, r.name, branch),
             fetchSingleRepoReleaseServer(username, r.name),
             fetchRepoScreenshotsServer(username, r.name, branch),
           ]);
           if (readme) {
             rawReadmes[r.name] = readme;
+          }
+          if (pubspec) {
+            rawPubspecs[r.name] = pubspec;
           }
           releasesMap[r.name] = release;
           screenshotsMap[r.name] = screensInfo;
@@ -695,8 +735,10 @@ async function startServer() {
         user: userData,
         repos: reposList,
         rawReadmes,
+        rawPubspecs,
         releasesMap,
         screenshotsMap,
+        syncHealth,
       };
 
       portfolioServerCache.set(cacheKey, {
@@ -751,12 +793,13 @@ async function startServer() {
     }
   });
 
-  // Endpoint to check last push status for auto-refetching
+  // Endpoint to check last push status & safe sync authentication status for auto-refetching
   app.get('/api/github/status', (_req, res) => {
     return res.json({
       lastPushTimestamp,
       lastPushRepo,
       pushEventsCount,
+      authenticated: Boolean(getGitHubToken()),
       serverTime: new Date().toISOString()
     });
   });
@@ -918,78 +961,6 @@ async function startServer() {
     }
   });
 
-  // Grounded Developer Portfolio AI CLI Assistant Endpoint
-  app.post('/api/ai/cli', async (req, res) => {
-    try {
-      const rawQuestion = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
-      const lang = req.body?.lang === 'ar' ? 'ar' : 'en';
-
-      if (!rawQuestion) {
-        return res.status(400).json({ success: false, error: 'Question is required.' });
-      }
-
-      const question = rawQuestion.slice(0, 400);
-      const ai = getAiClient();
-
-      if (!ai) {
-        return res.json({
-          success: false,
-          fallback: true,
-          keyInvalid: true,
-          error: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
-        });
-      }
-
-      const systemInstruction = `You are the interactive Developer CLI Assistant inside Ahmed El-Bialy's official Flutter Mobile Developer portfolio.
-Answer concisely in plain terminal-friendly text (no bloated markdown headings, under 120 words). Reply in ${lang === 'ar' || /[\u0600-\u06FF]/.test(question) ? 'Arabic (matching the user language cleanly)' : 'English'}.
-
-Strict verified facts only:
-- Name: Ahmed El-Bialy (أحمد البيلي), Flutter Mobile Developer based in El Mansoura, Egypt.
-- Status: Open to Work (Full-time Junior Flutter Developer, Remote/Relocation, or Freelance MVP contracts).
-- Education: B.Sc. in Artificial Intelligence, Faculty of Artificial Intelligence, Kafrelsheikh University (Oct 2023 – Jun 2027).
-- Core Stack: Flutter, Dart, Clean Architecture, BLoC & Cubit state management, Hive offline storage, Dio, Retrofit, REST APIs, Firebase Auth & Cloud Firestore, Python, C++.
-- Flagship Live App: Revio (Flashcard & active-recall study app published live on Google Play Store: https://play.google.com/store/apps/details?id=com.ahmed.revio&hl=en_US, Repo: https://github.com/ahmed-el-bialy/Revio, APK release v1.0.0).
-- Production Apps: Movura (TMDB movie/series client with BLoC & Slivers), Vibrant-Store (DummyJSON e-commerce), Sky-Cast (WeatherAPI adaptive weather), News-Cloud (Bilingual Arabic RTL news with Retrofit & WebView), Shaats (Firebase Firestore real-time chat), Nihon-Seed (Japanese kana trainer), NBN-Basketball (scoreboard), Quotely, piano-tunes.
-- Training & Experience: CodeAlpha Flutter Trainee (June 2026 – July 2026: built Revio & Quotely), Sprints x Microsoft Summer Camp (June 2025 – July 2025: 45+ hours Flutter/Dart), Udemy Complete Flutter & Dart Certificate (April 2026).
-- Contact: Email ah.elbialy.dev@gmail.com | Phone/WhatsApp +20 102 212 1573 | GitHub https://github.com/ahmed-el-bialy | LinkedIn https://www.linkedin.com/in/ahmedel-bialy/.`;
-
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: question,
-        config: {
-          systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        },
-      });
-
-      const answer = (response.text || '').trim();
-      if (!answer) {
-        return res.json({ success: false, fallback: true, error: 'Empty AI response' });
-      }
-
-      return res.json({
-        success: true,
-        model: 'gemini-4-hydrogen',
-        answer,
-      });
-    } catch (error: any) {
-      if (isGeminiAuthError(error)) {
-        return res.json({
-          success: false,
-          fallback: true,
-          keyInvalid: true,
-          error: 'GEMINI_API_KEY in Settings > Secrets is missing or invalid; serving portfolio advisor.',
-        });
-      }
-      console.warn('CLI AI transient error:', error?.message || 'AI request failed');
-      return res.json({
-        success: false,
-        fallback: true,
-        error: 'Live AI temporarily unavailable; serving portfolio advisor.',
-      });
-    }
-  });
-
   // Endpoint to fetch Study Case markdown with smart multi-filename checking from GitHub
   app.get('/api/study-case', async (req, res) => {
     try {
@@ -1087,9 +1058,10 @@ Strict verified facts only:
   const playStoreCache = new Map<string, { timestamp: number; data: any }>();
 
   app.get('/api/playstore/app', async (req, res) => {
+    const defaultPkg = (process.env.PLAYSTORE_APP_ID || 'com.ahmed.revio').trim() || 'com.ahmed.revio';
     const hasIdParam = req.query.id !== undefined;
     const rawId = typeof req.query.id === 'string' ? req.query.id.trim() : '';
-    const appId = hasIdParam ? rawId : 'com.ahmed.revio';
+    const appId = hasIdParam ? rawId : defaultPkg;
     if (!appId || !/^[a-zA-Z0-9._-]+$/.test(appId)) {
       return res.status(400).json({ success: false, error: 'Invalid Google Play package id' });
     }
@@ -1135,6 +1107,7 @@ Strict verified facts only:
           rating: null,
           reviewsCount: null,
           version: null,
+          updatedAt: null,
           fallback: true,
           fetchedAt: new Date().toISOString(),
         });
@@ -1142,23 +1115,38 @@ Strict verified facts only:
 
       const html = await response.text();
 
-      // Extract structured fields safely from Google Play public HTML
+      // Extract structured JSON-LD (SoftwareApplication) when present
+      let ldJson: any = null;
+      const ldMatches = html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi);
+      for (const m of ldMatches) {
+        try {
+          const parsed = JSON.parse(m[1]);
+          if (parsed && (parsed['@type'] === 'SoftwareApplication' || parsed.name)) {
+            ldJson = parsed;
+            break;
+          }
+        } catch {}
+      }
+
       const titleMatch = html.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i);
       const title =
+        (typeof ldJson?.name === 'string' && ldJson.name.trim()) ||
         titleMatch?.[1]?.replace(/\s*-\s*Apps on Google Play$/i, '').trim() ||
         (appId === 'com.ahmed.revio' ? 'Revio' : appId);
 
-      // Star rating from aria-label or aggregateRating JSON
+      // Star rating from JSON-LD, aria-label, or aggregateRating JSON
       const ratingAriaMatch = html.match(/aria-label="Rated\s+([0-9]+(?:\.[0-9]+)?)\s+stars\s+out\s+of\s+five/i);
       const ratingJsonMatch = html.match(/"ratingValue"\s*:\s*"?([0-9]+(?:\.[0-9]+)?)"?/i);
-      const rating = ratingAriaMatch?.[1] || ratingJsonMatch?.[1] || null;
+      const ratingLd = ldJson?.aggregateRating?.ratingValue ? String(ldJson.aggregateRating.ratingValue) : null;
+      const rating = ratingLd || ratingAriaMatch?.[1] || ratingJsonMatch?.[1] || null;
 
-      // Review count from aria-label or ratingCount JSON
+      // Review count from JSON-LD, aria-label, or ratingCount JSON
       const reviewsJsonMatch = html.match(/"ratingCount"\s*:\s*"?([0-9,]+)"?/i);
       const reviewsTextMatch = html.match(/([0-9,.]+[KMB]?)\s+reviews/i);
-      const reviewsCount = reviewsJsonMatch?.[1] || reviewsTextMatch?.[1] || null;
+      const reviewsLd = ldJson?.aggregateRating?.ratingCount ? String(ldJson.aggregateRating.ratingCount) : null;
+      const reviewsCount = reviewsLd || reviewsJsonMatch?.[1] || reviewsTextMatch?.[1] || null;
 
-      // Downloads count (e.g., 50+, 100+, 500+, 1K+, 10K+)
+      // Downloads count (e.g., 10+, 50+, 100+, 500+, 1K+, 10K+)
       const downloadsDomMatch = html.match(/>([0-9,.]+[KMB]?\+)<\/div>\s*<div[^>]*>\s*Downloads/i);
       const downloadsAltMatch = html.match(/Downloads<\/div>\s*<\/div>|>([0-9,.]+[KMB]?\+)\s*<\/div>\s*<div[^>]*>Downloads/i);
       const downloadsDataMatch = html.match(/\[\["([0-9,.]+[KMB]?\+)",[0-9]+,[0-9]+,"[0-9,.]+[KMB]?\+"\]/);
@@ -1169,6 +1157,14 @@ Strict verified facts only:
         null;
 
       // Current version or Updated on date
+      const versionDomMatch = html.match(/Version<\/div>\s*<div[^>]*>([^<]+)<\/div>/i);
+      const versionJsonMatch = html.match(/"softwareVersion"\s*:\s*"([^"]+)"/i);
+      const version =
+        (typeof ldJson?.softwareVersion === 'string' && ldJson.softwareVersion.trim()) ||
+        versionDomMatch?.[1]?.trim() ||
+        versionJsonMatch?.[1]?.trim() ||
+        null;
+
       const updatedMatch = html.match(/Updated on<\/div>\s*<div[^>]*>([^<]+)<\/div>/i);
       const updatedAt = updatedMatch?.[1]?.trim() || null;
 
@@ -1180,6 +1176,7 @@ Strict verified facts only:
         downloads,
         rating,
         reviewsCount,
+        version,
         updatedAt,
         fallback: false,
         fetchedAt: new Date().toISOString(),

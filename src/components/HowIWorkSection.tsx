@@ -49,7 +49,7 @@ export const HowIWorkSection: React.FC<HowIWorkSectionProps> = ({
             icon: Cpu,
             title: 'إدارة الحالة والعمل أوفلاين',
             desc: 'تنفيذ BLoC / Cubit مع ربط شبكي موثوق عبر Dio وتخزين محلي فوري عبر Hive.',
-            deliverable: 'استجابة 60 إطار/ثانية بدون اعتماد على الإنترنت',
+            deliverable: 'قراءة محلية فورية بدون اعتماد على الإنترنت',
             proofApp: 'Revio & FluxStore',
           },
           {
@@ -83,7 +83,7 @@ export const HowIWorkSection: React.FC<HowIWorkSectionProps> = ({
             icon: Cpu,
             title: 'BLoC State & Offline Sync',
             desc: 'Building predictable BLoC/Cubit streams paired with Dio networking and zero-latency Hive storage.',
-            deliverable: 'Smooth 60fps offline-first UX',
+            deliverable: 'Zero-latency Hive offline-first UX',
             proofApp: 'Revio & FluxStore',
           },
           {
@@ -118,8 +118,8 @@ export const HowIWorkSection: React.FC<HowIWorkSectionProps> = ({
           {
             id: 'fluid-motion',
             icon: Sparkles,
-            title: 'حركة سلسة بسرعة 60 إطار/ثانية',
-            meta: 'تفاعلات GPU · أنيميشن 3D',
+            title: 'تفاعلات GPU ثلاثية الأبعاد مُسرّعة',
+            meta: 'Matrix4 3D · Slivers مخصصة',
             desc: 'بطاقات تفاعلية ثلاثية الأبعاد وانتقالات طبيعية خالية من التقطيع على أندرويد وiOS.',
             proof: 'مطبّق في Revio و FluxStore',
           },
@@ -152,7 +152,7 @@ export const HowIWorkSection: React.FC<HowIWorkSectionProps> = ({
           {
             id: 'fluid-motion',
             icon: Sparkles,
-            title: 'Native 60fps UI & 3D Interactions',
+            title: 'GPU Matrix4 3D & Custom Slivers',
             meta: 'GPU Composited · Responsive',
             desc: 'Tactile 3D flip cards, custom slivers, and adaptive views tuned for Android and iOS.',
             proof: 'Shipped in Revio & FluxStore',

@@ -326,14 +326,14 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
       const dx = e.clientX - cx;
       const dy = e.clientY - cy;
 
-      const normX = Math.tanh(dx / 210);
-      const normY = Math.tanh(dy / 165);
+      const normX = Math.tanh(dx / 195);
+      const normY = Math.tanh(dy / 155);
 
-      rawX.set(normX * 28);
-      rawY.set(normY * 18);
-      rawRz.set(normX * 10);
-      rawRx.set(-normY * 12);
-      rawRy.set(normX * 16);
+      rawX.set(normX * 30);
+      rawY.set(normY * 20);
+      rawRz.set(normX * 13);
+      rawRx.set(-normY * 18);
+      rawRy.set(normX * 24);
 
       triggerWakePulse(ECHO_SETTLE_MS);
       scheduleIdleFallback();
@@ -400,30 +400,36 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
       window.clearTimeout(clickKickTimerRef.current);
     }
 
-    triggerWakePulse(320);
-    rawScale.set(1.26);
-    rawRz.set((rawRz.get() >= 0 ? 1 : -1) * 14);
-    rawY.set(rawY.get() - 7);
+    triggerWakePulse(360);
+    rawScale.set(1.28);
+    rawRz.set((rawRz.get() >= 0 ? 1 : -1) * 16);
+    rawRx.set(10);
+    rawY.set(rawY.get() - 8);
 
     clickKickTimerRef.current = window.setTimeout(() => {
-      rawScale.set(directHoverRef.current ? 1.1 : 1);
+      rawScale.set(directHoverRef.current ? 1.12 : 1);
+      rawRx.set(0);
       if (isIdleRef.current) {
         rawRz.set(0);
         rawY.set(0);
       }
-    }, 160);
+    }, 170);
 
     window.setTimeout(() => {
       setBurstWaves((prev) => prev.filter((item) => item !== id));
-    }, 900);
+    }, 950);
   };
 
   const activeSet = inkAssets ? (isDark ? inkAssets.dark : inkAssets.light) : null;
 
-  // Crisp, clean drop-shadow that detaches the leaf silhouette cleanly without any muddy halo
+  // Soft luminous shadow & detachment for the brushstroke leaf silhouette
   const liftedPrimaryShadow = isDark
-    ? 'drop-shadow(0 4px 6px rgba(15, 23, 42, 0.55))'
-    : 'drop-shadow(0 4px 6px rgba(51, 65, 85, 0.28))';
+    ? isDirectlyHovered
+      ? 'drop-shadow(0 0 10px rgba(56, 189, 248, 0.45)) drop-shadow(0 6px 10px rgba(2, 132, 255, 0.35))'
+      : 'drop-shadow(0 0 7px rgba(2, 132, 255, 0.28)) drop-shadow(0 4px 8px rgba(15, 23, 42, 0.55))'
+    : isDirectlyHovered
+    ? 'drop-shadow(0 0 9px rgba(2, 132, 255, 0.32)) drop-shadow(0 5px 8px rgba(15, 23, 42, 0.22))'
+    : 'drop-shadow(0 3px 6px rgba(2, 132, 255, 0.14)) drop-shadow(0 4px 6px rgba(51, 65, 85, 0.22))';
 
   // 1. Compact Containerless Leaf (Top Navbar, Mobile Drawer, Resume Modal, Footer)
   if (!floatingInk) {
@@ -437,13 +443,17 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
       <span
         className={`relative inline-flex items-center justify-center shrink-0 ${floatClass} ${sizeClassName} ${className}`}
       >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1.5 rounded-full bg-[radial-gradient(circle,rgba(2,132,255,0.22)_0%,transparent_72%)] dark:bg-[radial-gradient(circle,rgba(56,189,248,0.26)_0%,transparent_72%)] opacity-60 group-hover:opacity-100 transition-opacity duration-300"
+        />
         {activeSet ? (
           <img
             src={activeSet.primarySrc}
             alt={alt}
             draggable={false}
             style={{ filter: liftedPrimaryShadow }}
-            className="relative z-10 w-full h-full object-contain select-none pointer-events-none"
+            className="relative z-10 w-full h-full object-contain select-none pointer-events-none transition-transform duration-200 group-hover:scale-105"
           />
         ) : (
           <span className="w-full h-full opacity-0" aria-hidden="true" />
@@ -452,7 +462,7 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
     );
   }
 
-  // 2. Frameless Interactive Signature Leaf (Crisp silhouette + subtle click ripple + gated echoes)
+  // 2. Frameless Interactive Signature Leaf (Soft luminous aura + deeper 3D perspective + gated echoes)
   return (
     <span
       ref={anchorRef}
@@ -462,7 +472,7 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
       onPointerEnter={() => {
         directHoverRef.current = true;
         setIsDirectlyHovered(true);
-        if (!prefersReducedMotion) rawScale.set(1.1);
+        if (!prefersReducedMotion) rawScale.set(1.12);
       }}
       onPointerLeave={() => {
         directHoverRef.current = false;
@@ -476,18 +486,39 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
           handleClickBurst();
         }
       }}
-      className={`relative inline-flex items-center justify-center shrink-0 cursor-pointer select-none overflow-visible focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 dark:focus-visible:ring-white/40 rounded-full ${sizeClassName} ${className}`}
+      className={`relative inline-flex items-center justify-center shrink-0 cursor-pointer select-none overflow-visible focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff] rounded-full ${sizeClassName} ${className}`}
     >
-      {/* Crisp Minimal Click Ring (No hazy glow backdrop) */}
+      {/* Soft Ambient Luminous Aura Behind the Leaf (Containerless Feather Glow) */}
+      <span
+        aria-hidden="true"
+        className={`leaf-luminous-aura pointer-events-none absolute -inset-3 rounded-full transition-opacity duration-300 ${
+          isDirectlyHovered ? 'opacity-100 scale-110' : 'opacity-75'
+        }`}
+        style={{
+          background: isDark
+            ? 'radial-gradient(circle, rgba(2,132,255,0.34) 0%, rgba(56,189,248,0.14) 48%, transparent 74%)'
+            : 'radial-gradient(circle, rgba(2,132,255,0.22) 0%, rgba(56,189,248,0.09) 48%, transparent 74%)',
+        }}
+      />
+
+      {/* Concentric Multi-Ring Luminous Click Shockwave */}
       {burstWaves.map((id) => (
-        <motion.span
-          key={id}
-          aria-hidden="true"
-          initial={{ scale: 0.72, opacity: 0.55 }}
-          animate={{ scale: 2.1, opacity: 0 }}
-          transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
-          className="pointer-events-none absolute inset-0 rounded-full border border-slate-500/40 dark:border-slate-300/45"
-        />
+        <React.Fragment key={id}>
+          <motion.span
+            aria-hidden="true"
+            initial={{ scale: 0.72, opacity: 0.75 }}
+            animate={{ scale: 2.35, opacity: 0 }}
+            transition={{ duration: 0.68, ease: [0.16, 1, 0.3, 1] }}
+            className="pointer-events-none absolute inset-0 rounded-full border-2 border-[#0284ff]/65 dark:border-[#38bdf8]/75"
+          />
+          <motion.span
+            aria-hidden="true"
+            initial={{ scale: 0.85, opacity: 0.45 }}
+            animate={{ scale: 2.85, opacity: 0 }}
+            transition={{ duration: 0.84, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+            className="pointer-events-none absolute inset-0 rounded-full border border-[#38bdf8]/40 dark:border-white/35"
+          />
+        </React.Fragment>
       ))}
 
       {/* Stationary >3s Organic Breathing Sway Envelope + Velocity-Gated Smoked Echoes */}
@@ -551,7 +582,7 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
               />
             </motion.span>
 
-            {/* Primary Sharp Lifted Leaf Silhouette with Smoked-Grey Drop Shadow */}
+            {/* Primary Sharp Lifted Leaf Silhouette with 3D Perspective Tilt & Soft Glow */}
             <motion.span
               style={{
                 x: pX,
@@ -560,7 +591,7 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
                 rotateX: pRx,
                 rotateY: pRy,
                 scale: pScale,
-                transformPerspective: 560,
+                transformPerspective: 480,
                 filter: liftedPrimaryShadow,
               }}
               className="relative z-10 w-full h-full flex items-center justify-center"
@@ -580,3 +611,4 @@ export const BrandLogoMark: React.FC<BrandLogoMarkProps> = ({
     </span>
   );
 };
+

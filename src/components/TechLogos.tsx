@@ -301,6 +301,34 @@ export const InstagramLogo: React.FC<TechLogoProps> = ({ className = '', size = 
   </svg>
 );
 
+// Official Facebook Brand SVG
+export const FacebookLogo: React.FC<TechLogoProps> = ({ className = '', size = 18 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M13.5 21.5v-8h2.7l.4-3.1h-3.1v-2c0-.9.25-1.5 1.54-1.5h1.64V4.1c-.28-.04-1.26-.12-2.4-.12-2.38 0-4.01 1.45-4.01 4.12v2.3H7.6v3.1h2.7v8h3.2z" />
+  </svg>
+);
+
+// Official Supabase Brand Vector Emblem (Emerald Bolt)
+export const SupabaseLogo: React.FC<TechLogoProps> = ({ className = '', size = 28 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-label="Supabase Logo">
+    <path
+      d="M13.38 20.68c-.55.7-1.66.32-1.67-.58l-.19-8.11h7.63c1.38 0 2.15 1.61 1.29 2.7l-7.06 5.99z"
+      fill="#3ECF8E"
+    />
+    <path
+      d="M10.62 3.32c.55-.7 1.66-.32 1.67.58l.19 8.11H4.85c-1.38 0-2.15-1.61-1.29-2.7l7.06-5.99z"
+      fill="#24B47E"
+    />
+  </svg>
+);
+
 // Official TensorFlow Logo (Verified Online Devicon + Inline Vector)
 export const TensorFlowLogo: React.FC<TechLogoProps> = ({ className = '', size = 28 }) => (
   <VectorIcon
@@ -341,6 +369,8 @@ export const TECH_ICON_REGISTRY: Record<
   flutter: { component: FlutterLogo, color: '#02569B', glowRgb: '2, 86, 155', label: 'Flutter' },
   dart: { component: DartLogo, color: '#00B4AB', glowRgb: '0, 180, 171', label: 'Dart' },
   firebase: { component: FirebaseLogo, color: '#FFCA28', glowRgb: '255, 202, 40', label: 'Firebase' },
+  supabase: { component: SupabaseLogo, color: '#3ECF8E', glowRgb: '62, 207, 142', label: 'Supabase' },
+  supabaseflutter: { component: SupabaseLogo, color: '#3ECF8E', glowRgb: '62, 207, 142', label: 'Supabase' },
   python: { component: PythonLogo, color: '#3776AB', glowRgb: '55, 118, 171', label: 'Python' },
   tensorflow: { component: TensorFlowLogo, color: '#FF6F00', glowRgb: '255, 111, 0', label: 'TensorFlow' },
   bloc: { component: BlocLogo, color: '#00D9FF', glowRgb: '0, 217, 255', label: 'BLoC' },

@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { DeveloperProfile } from '../data/portfolioData';
 import { AHMED_CONFIG, getEgyptLocalTime } from '../data/config';
-import { WhatsAppLogo, TikTokLogo, InstagramLogo } from './TechLogos';
+import { WhatsAppLogo, TikTokLogo, InstagramLogo, FacebookLogo } from './TechLogos';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { copyToClipboard } from '../utils/clipboard';
@@ -233,7 +233,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   return (
     <section
       id="contact"
-      className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 w-full"
+      className="scroll-mt-24 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 border-t border-slate-200/80 dark:border-white/[0.06] w-full"
     >
       {/* 1. Editorial Header */}
       <RevealOnScroll className="flex flex-col items-center text-center max-w-2xl mx-auto mb-10 sm:mb-12">
@@ -253,9 +253,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           </span>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-[#f1f5f9] tracking-tight [text-wrap:balance]">
+        <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-[#f1f5f9] tracking-tight [text-wrap:balance]">
           {t.contact.title}
-        </h1>
+        </h2>
         <p className="text-slate-600 dark:text-[#94a3b8] mt-3 text-sm sm:text-base max-w-xl leading-relaxed">
           {t.contact.subtitle}
         </p>
@@ -444,7 +444,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
         className="card-shimmer mb-6 sm:mb-8 rounded-2xl bg-white/90 dark:bg-[#0f1117]/75 backdrop-blur-xl border border-slate-200/90 dark:border-white/[0.08] px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_6px_22px_rgba(15,23,42,0.04)] dark:shadow-[0_10px_28px_rgba(0,0,0,0.35)]"
       >
         <div className="flex items-center gap-2 text-xs font-mono font-semibold text-slate-600 dark:text-slate-300">
-          <span className="w-2 h-2 rounded-full bg-[#0284ff] shrink-0" />
+          <Layers size={14} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
           <span>
             {lang === 'ar'
               ? 'حسابات المحتوى والمنصات:'
@@ -488,6 +488,20 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
             <InstagramLogo size={14} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
             <span>Instagram</span>
           </a>
+
+          {(profile.facebookUrl || AHMED_CONFIG.socials.facebook) && (
+            <a
+              href={profile.facebookUrl || AHMED_CONFIG.socials.facebook}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Facebook"
+              aria-label="Facebook"
+              className="btn-kinetic inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-slate-50 dark:bg-white/[0.04] hover:bg-[#0284ff]/[0.08] dark:hover:bg-[#0284ff]/[0.14] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/10 hover:border-[#0284ff]/45 text-xs font-semibold transition-colors whitespace-nowrap"
+            >
+              <FacebookLogo size={14} className="text-[#0369a1] dark:text-[#38bdf8] shrink-0" />
+              <span>Facebook</span>
+            </a>
+          )}
 
           <a
             href={AHMED_CONFIG.socials.playstore}

@@ -31,11 +31,19 @@ export const ScrollProgressBar: React.FC<ScrollProgressBarProps> = ({ activeTab 
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+
+    let resizeObs: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObs = new ResizeObserver(onScroll);
+      resizeObs.observe(document.documentElement);
+    }
+
     updateScrollProgress();
 
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      resizeObs?.disconnect();
     };
   }, [activeTab]);
 

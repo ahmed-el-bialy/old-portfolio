@@ -87,16 +87,16 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ onOpenResu
   return (
     <section
       id="experience"
-      className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16 sm:pt-28 sm:pb-20 transition-colors overflow-x-clip w-full"
+      className="scroll-mt-24 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-200/80 dark:border-white/[0.06] transition-colors overflow-x-clip w-full"
     >
       {/* Section Header */}
       <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-10 sm:mb-12 w-full">
         <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[#0369a1] dark:text-[#38bdf8] mb-2">
           <span>{t.experience.badge}</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-[#f1f5f9] tracking-tight [text-wrap:balance]">
+        <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-[#f1f5f9] tracking-tight [text-wrap:balance]">
           {t.experience.title}
-        </h1>
+        </h2>
         <p className="text-sm sm:text-base text-slate-600 dark:text-[#94a3b8] mt-3 max-w-2xl leading-relaxed">
           {t.experience.subtitle}
         </p>

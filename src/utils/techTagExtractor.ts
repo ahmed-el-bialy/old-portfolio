@@ -212,6 +212,54 @@ const KNOWN_TECH_MAP: Record<string, TechTag> = {
     textDark: 'text-orange-300',
     borderDark: 'border-orange-500/20'
   },
+  supabase: {
+    id: 'supabase',
+    label: 'Supabase',
+    category: 'storage',
+    color: '#3ECF8E',
+    bgLight: 'bg-emerald-50',
+    textLight: 'text-emerald-800',
+    borderLight: 'border-emerald-200',
+    bgDark: 'bg-emerald-500/10',
+    textDark: 'text-emerald-300',
+    borderDark: 'border-emerald-500/20'
+  },
+  'supabase-flutter': {
+    id: 'supabase',
+    label: 'Supabase',
+    category: 'storage',
+    color: '#3ECF8E',
+    bgLight: 'bg-emerald-50',
+    textLight: 'text-emerald-800',
+    borderLight: 'border-emerald-200',
+    bgDark: 'bg-emerald-500/10',
+    textDark: 'text-emerald-300',
+    borderDark: 'border-emerald-500/20'
+  },
+  supabaseflutter: {
+    id: 'supabase',
+    label: 'Supabase',
+    category: 'storage',
+    color: '#3ECF8E',
+    bgLight: 'bg-emerald-50',
+    textLight: 'text-emerald-800',
+    borderLight: 'border-emerald-200',
+    bgDark: 'bg-emerald-500/10',
+    textDark: 'text-emerald-300',
+    borderDark: 'border-emerald-500/20'
+  },
+  dio: {
+    id: 'dio',
+    label: 'Dio',
+    category: 'api',
+    color: '#0175C2',
+    bgLight: 'bg-sky-50',
+    textLight: 'text-sky-800',
+    borderLight: 'border-sky-200',
+    bgDark: 'bg-sky-500/10',
+    textDark: 'text-sky-300',
+    borderDark: 'border-sky-500/20'
+  },
 
   // APIs & Networking
   'tmdb-api': {
@@ -632,6 +680,9 @@ export function extractRepoTechTags(params: {
   }
   if (textCorpus.includes('google play') && !hasTag('google-play')) {
     addTag(KNOWN_TECH_MAP['google-play']);
+  }
+  if (textCorpus.includes('supabase') && !hasTag('supabase')) {
+    addTag(KNOWN_TECH_MAP['supabase']);
   }
   if (textCorpus.includes('rest api') && !hasTag('rest-api')) {
     addTag(KNOWN_TECH_MAP['rest-api']);

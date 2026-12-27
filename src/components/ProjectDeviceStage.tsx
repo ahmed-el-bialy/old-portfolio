@@ -13,6 +13,7 @@ import {
   ArrowUpRight,
   Film,
   Maximize2,
+  ListVideo,
 } from 'lucide-react';
 import { AHMED_PROFILE } from '../data/portfolioData';
 import { formatReadableScreenName } from '../utils/readmeTemplateExtractor';
@@ -44,6 +45,10 @@ interface ProjectDeviceStageProps {
   onToggleAutoPlay?: () => void;
   onStageHoverChange?: (hovered: boolean) => void;
   parsedVideoId: string | null;
+  parsedPlaylistId?: string | null;
+  hasBothVideoAndPlaylist?: boolean;
+  videoSourceMode?: 'demo' | 'playlist';
+  onChangeVideoSourceMode?: (mode: 'demo' | 'playlist') => void;
   youtubeIframeSrc: string | null;
   youtubePosterUrl: string | null;
   playerCandidateUrl?: string;
@@ -81,6 +86,10 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
   onToggleAutoPlay,
   onStageHoverChange,
   parsedVideoId,
+  parsedPlaylistId,
+  hasBothVideoAndPlaylist = false,
+  videoSourceMode = 'demo',
+  onChangeVideoSourceMode,
   youtubeIframeSrc,
   youtubePosterUrl,
   playerCandidateUrl,
@@ -101,9 +110,12 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
   const [isLandscapeScreen, setIsLandscapeScreen] = useState(false);
   const touchStartXRef = useRef<number | null>(null);
 
-  const hasVideo = Boolean(youtubeIframeSrc && parsedVideoId);
+  const hasVideo = Boolean(youtubeIframeSrc && (parsedVideoId || parsedPlaylistId));
+  const isPlaylistActive = Boolean(parsedPlaylistId && !parsedVideoId);
   const isShorts = Boolean(
-    playerCandidateUrl && playerCandidateUrl.toLowerCase().includes('/shorts/')
+    !isPlaylistActive &&
+      playerCandidateUrl &&
+      playerCandidateUrl.toLowerCase().includes('/shorts/')
   );
   const screenCount = screenshots.length;
   const safeIndex =
@@ -246,10 +258,36 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
         <div className="flex items-center justify-between sm:justify-end gap-2 px-0.5 shrink-0">
           {effectiveMode === 'video' ? (
             <>
+              {hasBothVideoAndPlaylist && onChangeVideoSourceMode && (
+                <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-[#080b12] border border-slate-200/80 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => onChangeVideoSourceMode('demo')}
+                    className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                      videoSourceMode === 'demo'
+                        ? 'bg-red-600 text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {lang === 'ar' ? 'العرض' : 'Demo'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeVideoSourceMode('playlist')}
+                    className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                      videoSourceMode === 'playlist'
+                        ? 'bg-amber-500 text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {lang === 'ar' ? 'القائمة' : 'Playlist'}
+                  </button>
+                </div>
+              )}
               {isShorts && hasVideo && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">
                   <Film size={12} className="text-red-500 shrink-0" />
-                  <span>{lang === 'ar' ? '9:16' : '9:16'}</span>
+                  <span>9:16</span>
                 </span>
               )}
               {playlistUrl && (
@@ -348,7 +386,7 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
               transition={stageTransition}
               className="space-y-3"
             >
-              {hasVideo && parsedVideoId ? (
+              {hasVideo && (parsedVideoId || parsedPlaylistId) ? (
                 <div className="relative aspect-video w-full max-h-[330px] lg:max-h-[345px] mx-auto rounded-xl overflow-hidden bg-[#06080f] border border-slate-200/90 dark:border-white/12 shadow-md">
                   {onOpenVideoLightbox && (
                     <button
@@ -366,8 +404,9 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
                   )}
                   {isPlayingVideo ? (
                     <YouTubeEmbedPlayer
-                      videoId={parsedVideoId}
-                      title={`${displayName} Live Video Demo`}
+                      videoId={parsedVideoId || undefined}
+                      playlistId={parsedPlaylistId || undefined}
+                      title={`${displayName} ${isPlaylistActive ? 'Playlist Walkthrough' : 'Live Video Demo'}`}
                       youtubeUrl={playerCandidateUrl}
                       autoplay={true}
                     />
@@ -392,7 +431,7 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
                       ) : (
                         <div
                           aria-hidden="true"
-                          className="absolute inset-0 bg-gradient-to-br from-[#0f172a] via-[#08090d] to-[#111827]"
+                          className="absolute inset-0 bg-gradient-to-br from-[#0d1b36] via-[#08090d] to-[#111827]"
                         />
                       )}
 
@@ -401,19 +440,33 @@ export const ProjectDeviceStage: React.FC<ProjectDeviceStageProps> = ({
                         className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/25"
                       />
 
-                      <span className="relative z-10 w-16 h-16 rounded-full bg-red-600 group-hover:bg-red-500 text-white flex items-center justify-center shadow-2xl shadow-red-600/40 group-hover:scale-105 active:scale-95 transition-transform duration-200">
-                        <Play size={24} fill="currentColor" className="ms-0.5" />
+                      <span
+                        className={`relative z-10 w-16 h-16 rounded-full text-white flex items-center justify-center shadow-2xl group-hover:scale-105 active:scale-95 transition-transform duration-200 ${
+                          isPlaylistActive
+                            ? 'bg-amber-500 group-hover:bg-amber-400 shadow-amber-500/40'
+                            : 'bg-red-600 group-hover:bg-red-500 shadow-red-600/40'
+                        }`}
+                      >
+                        {isPlaylistActive ? (
+                          <ListVideo size={24} />
+                        ) : (
+                          <Play size={24} fill="currentColor" className="ms-0.5" />
+                        )}
                       </span>
 
                       <span className="relative z-10 mt-3 text-sm sm:text-base font-bold text-white drop-shadow">
-                        {lang === 'ar'
+                        {isPlaylistActive
+                          ? lang === 'ar'
+                            ? `تشغيل قائمة تشغيل ${displayName} الكاملة`
+                            : `Play ${displayName} Full Playlist`
+                          : lang === 'ar'
                           ? `تشغيل العرض التوضيحي لتطبيق ${displayName}`
                           : `Play ${displayName} Video Walkthrough`}
                       </span>
                       <span className="relative z-10 mt-1 text-[11px] font-mono text-slate-200/90">
                         {lang === 'ar'
                           ? 'اضغط للتشغيل المباشر داخل النافذة'
-                          : 'Tap to stream demo inline'}
+                          : 'Tap to stream inline'}
                       </span>
                     </button>
                   )}

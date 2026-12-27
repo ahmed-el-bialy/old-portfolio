@@ -14,14 +14,16 @@ import {
   FolderGit2,
   Smartphone,
   RotateCcw,
+  GraduationCap,
 } from 'lucide-react';
 import { DeveloperProfile, FEATURED_PROJECTS, Project } from '../data/portfolioData';
 import { AHMED_CONFIG } from '../data/config';
-import { WhatsAppLogo, TikTokLogo, InstagramLogo } from './TechLogos';
+import { WhatsAppLogo, TikTokLogo, InstagramLogo, FacebookLogo } from './TechLogos';
 import { BrandLogoMark } from './BrandLogoMark';
 import { useLanguage } from '../context/LanguageContext';
 import { MagneticButton } from './MagneticButton';
 import { RevioShowcaseStage } from './RevioShowcaseStage';
+import { ImageWithSkeleton } from './ImageWithSkeleton';
 import { usePlayStoreAppStats } from '../services/playStoreService';
 
 interface HeroSectionProps {
@@ -31,6 +33,7 @@ interface HeroSectionProps {
   onOpenContact?: () => void;
   onOpenResume: () => void;
   onExploreProjects: () => void;
+  onExploreFeatures?: () => void;
   onOpenBooking?: () => void;
   onInspectRevio?: () => void;
   onInspectProject?: (project: Project, screenIndex?: number) => void;
@@ -161,6 +164,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onOpenContact,
   onOpenResume,
   onExploreProjects,
+  onExploreFeatures,
   onOpenBooking,
   onInspectRevio,
   onInspectProject,
@@ -171,8 +175,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const { lang, dir, t } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const [rotatingWordIndex, setRotatingWordIndex] = useState(0);
+  const [avatarFailedLocal, setAvatarFailedLocal] = useState(false);
   const heroFieldRef = useRef<HTMLElement>(null);
   const { data: playStats, isError: isPlayStatsError } = usePlayStoreAppStats('com.ahmed.revio');
+
+  const portraitSrc =
+    !avatarFailedLocal && (profile.avatarLocalUrl || AHMED_CONFIG.avatarLocal)
+      ? profile.avatarLocalUrl || AHMED_CONFIG.avatarLocal
+      : profile.avatarUrl;
+  const facebookUrl = (profile.facebookUrl || AHMED_CONFIG.socials.facebook || '').trim();
 
   const rotatingWords =
     Array.isArray(t?.hero?.rotatingWords) && t.hero.rotatingWords.length > 0
@@ -207,6 +218,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           : 13;
       const reposDisplay = `${safeRepoTotal}+`;
 
+      const versionDisplay =
+        typeof safePlayStats?.version === 'string' && safePlayStats.version.trim()
+          ? ` · v${safePlayStats.version.trim()}`
+          : '';
+
       return [
         {
           id: 'play-rating',
@@ -228,7 +244,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {
           id: 'play-downloads',
           icon: Download,
-          sourceLabel: lang === 'ar' ? 'إحصائيات مباشرة' : 'Store Sync',
+          sourceLabel: lang === 'ar' ? `المتجر${versionDisplay}` : `Store Sync${versionDisplay}`,
           value: playDownloadsDisplay,
           suffix: lang === 'ar' ? 'تحميل' : 'Downloads',
           label: lang === 'ar'
@@ -250,6 +266,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           accentClass: 'text-slate-900 dark:text-white',
           iconClass: 'text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.06] border-slate-200 dark:border-white/10',
           onClick: onExploreProjects,
+        },
+        {
+          id: 'ai-architecture',
+          icon: GraduationCap,
+          sourceLabel: lang === 'ar' ? 'هندسة التطبيقات' : 'Architecture',
+          value: '2027',
+          suffix: lang === 'ar' ? 'ذكاء اصطناعي' : 'AI Track',
+          label: lang === 'ar'
+            ? 'كلية الذكاء الاصطناعي · Clean Arch & BLoC'
+            : 'Kafrelsheikh AI Faculty · Clean Arch & BLoC',
+          accentClass: 'text-violet-700 dark:text-violet-300',
+          iconClass: 'text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/20',
+          onClick: onExploreFeatures || onExploreProjects,
         },
       ];
     } catch {
@@ -292,6 +321,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           accentClass: 'text-slate-900 dark:text-white',
           iconClass: 'text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.06] border-slate-200 dark:border-white/10',
           onClick: onExploreProjects,
+        },
+        {
+          id: 'ai-architecture',
+          icon: GraduationCap,
+          sourceLabel: lang === 'ar' ? 'هندسة التطبيقات' : 'Architecture',
+          value: '2027',
+          suffix: lang === 'ar' ? 'ذكاء اصطناعي' : 'AI Track',
+          label: lang === 'ar'
+            ? 'كلية الذكاء الاصطناعي · Clean Arch & BLoC'
+            : 'Kafrelsheikh AI Faculty · Clean Arch & BLoC',
+          accentClass: 'text-violet-700 dark:text-violet-300',
+          iconClass: 'text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/20',
+          onClick: onExploreFeatures || onExploreProjects,
         },
       ];
     }
@@ -350,93 +392,124 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     <section
       ref={heroFieldRef}
       id="overview"
-      className="relative px-4 sm:px-6 lg:px-8 pt-[76px] pb-8 sm:pt-28 sm:pb-14 overflow-x-clip w-full"
+      className="relative px-4 sm:px-6 lg:px-8 pt-[76px] pb-8 sm:pt-24 sm:pb-12 overflow-x-clip w-full"
     >
-      {/* Editorial Split Hero (Equal-stretch alignment) */}
-      <div className="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-stretch relative z-10">
-        {/* Left Column: Calm Editorial Typography, Medium Emblem & Focused Action Hierarchy */}
+      {/* Subtle Ambient Hero Backdrop Glow (GPU radial gradient) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 inset-x-0 h-[480px] opacity-65 dark:opacity-100"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 54% at 50% 0%, rgba(2,132,255,0.14), rgba(56,189,248,0.04) 55%, transparent 80%)',
+        }}
+      />
+
+      {/* Modern Glassmorphic Bento Overview Grid (Left Bento Identity Card + Right Revio Bento Stage) */}
+      <div className="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-stretch relative z-10">
+        {/* Left Column: Balanced Editorial Identity, Fast Portrait & Action Cluster */}
         <motion.div
           variants={containerVariants}
           initial={prefersReducedMotion ? false : 'hidden'}
           animate={entryReady ? 'visible' : 'hidden'}
-          className="lg:col-span-6 flex flex-col justify-center items-start gap-4 sm:gap-5"
+          className="lg:col-span-6 card-shimmer relative overflow-hidden rounded-3xl border border-slate-200/90 dark:border-white/[0.1] bg-white/95 dark:bg-[#0f1117]/86 backdrop-blur-xl p-5 sm:p-8 lg:p-9 shadow-xl shadow-slate-900/[0.04] dark:shadow-black/35 flex flex-col justify-between items-start gap-6"
         >
-          {/* 1. Unboxed Editorial Availability & Discipline Strip */}
+          {/* 1. Calm Editorial Availability & Discipline Strip */}
           <motion.div
             variants={itemVariants}
-            className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-[13px] font-medium text-slate-600 dark:text-[#94a3b8]"
+            className="w-full flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200/75 dark:border-white/[0.07] text-xs sm:text-[13px] font-medium text-slate-600 dark:text-[#94a3b8]"
           >
-            <span className="font-bold text-emerald-700 dark:text-emerald-400">
-              {availabilityText}
-            </span>
-            <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
-              ·
-            </span>
-            <span>{AHMED_CONFIG.location[lang]}</span>
-            <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
-              ·
-            </span>
-            <span className="font-mono text-[#0369a1] dark:text-[#38bdf8] font-semibold">
-              {lang === 'ar' ? 'Flutter والذكاء الاصطناعي' : 'Flutter & AI'}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="inline-flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-400">
+                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                </span>
+                {availabilityText}
+              </span>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                ·
+              </span>
+              <span>{AHMED_CONFIG.location[lang]}</span>
+            </div>
+            <span className="font-mono text-[11px] sm:text-xs text-[#0369a1] dark:text-[#38bdf8] font-semibold">
+              {lang === 'ar' ? 'Flutter · Supabase · AI' : 'Flutter · Supabase · AI'}
             </span>
           </motion.div>
 
-          {/* 2. Cohesive Signature Lockup with Proportional Medium Leaf Emblem */}
-          <div className="space-y-2 sm:space-y-3 w-full">
-            <motion.div variants={itemVariants}>
-              <span
-                className={`inline-block font-meet-accent font-bold leading-snug tracking-tight gradient-text ${
-                  lang === 'ar'
-                    ? 'text-base sm:text-xl'
-                    : 'text-lg sm:text-xl'
-                }`}
-              >
-                {t.hero.thisIs}
-              </span>
-            </motion.div>
-
+          {/* 2. Fast-Loading Portrait + Editorial Name & Interactive Leaf Lockup */}
+          <div className="space-y-4 w-full">
             <motion.div
               variants={itemVariants}
-              className="flex items-center flex-wrap gap-3 sm:gap-4 min-w-0 py-0.5"
+              className="flex items-center gap-4 sm:gap-5 min-w-0"
             >
-              <h1 className="font-display text-[clamp(2.05rem,4.5vw,3.95rem)] font-extrabold tracking-tight leading-[1.04] text-slate-900 dark:text-[#f1f5f9] [text-wrap:balance] min-w-0">
-                {displayName}
-              </h1>
-              <span className="inline-flex shrink-0 overflow-visible items-center">
-                <BrandLogoMark
-                  floatingInk={true}
-                  fieldRef={heroFieldRef}
-                  sizeClassName="w-10 h-10 sm:w-12 sm:h-12"
-                  alt="Ahmed El-Bialy Brand Emblem"
+              {/* High-priority crisp portrait circle with instant skeleton-free fallback */}
+              <div className="relative shrink-0 w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-2xl overflow-hidden border border-slate-200/90 dark:border-white/15 bg-slate-100 dark:bg-[#141824] shadow-md shadow-[#0284ff]/10 ring-2 ring-[#0284ff]/15">
+                <ImageWithSkeleton
+                  src={portraitSrc}
+                  alt={displayName}
+                  loading="eager"
+                  fetchPriority="high"
+                  onLoadError={() => {
+                    if (!avatarFailedLocal && portraitSrc !== profile.avatarUrl) {
+                      setAvatarFailedLocal(true);
+                    }
+                  }}
+                  className="w-full h-full object-cover object-top"
                 />
-              </span>
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-1">
+                <span
+                  className={`inline-block font-meet-accent font-bold leading-snug tracking-tight gradient-text ${
+                    lang === 'ar' ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
+                  }`}
+                >
+                  {t.hero.thisIs}
+                </span>
+
+                <div className="flex items-center flex-wrap gap-2.5 sm:gap-3.5 min-w-0">
+                  <h1 className="font-display text-[clamp(1.85rem,4vw,3.35rem)] font-extrabold tracking-tight leading-[1.06] text-slate-900 dark:text-[#f1f5f9] [text-wrap:balance] min-w-0">
+                    {displayName}
+                  </h1>
+                  <span className="inline-flex shrink-0 overflow-visible items-center">
+                    <BrandLogoMark
+                      floatingInk={true}
+                      fieldRef={heroFieldRef}
+                      sizeClassName="w-9 h-9 sm:w-11 sm:h-11"
+                      alt="Ahmed El-Bialy Brand Emblem"
+                    />
+                  </span>
+                </div>
+              </div>
             </motion.div>
 
-            <motion.h2
-              variants={itemVariants}
-              className="font-display text-lg sm:text-2xl font-bold tracking-[-0.015em] text-[#0369a1] dark:text-[#38bdf8] [text-wrap:balance]"
-            >
-              {t.hero.headlineRole}
-            </motion.h2>
+            <div className="space-y-2.5">
+              <motion.h2
+                variants={itemVariants}
+                className="font-display text-lg sm:text-2xl font-bold tracking-[-0.015em] text-[#0369a1] dark:text-[#38bdf8] [text-wrap:balance]"
+              >
+                {t.hero.headlineRole}
+              </motion.h2>
 
-            <motion.p
-              variants={itemVariants}
-              className="text-[15px] sm:text-[17px] font-medium text-slate-800 dark:text-slate-200 max-w-xl leading-relaxed"
-            >
-              {t.hero.tagline}{' '}
-              <span className="text-slate-600 dark:text-[#94a3b8]">
-                · {t.hero.subAvailability}
-              </span>
-            </motion.p>
+              <motion.p
+                variants={itemVariants}
+                className="text-[15px] sm:text-[17px] font-medium text-slate-800 dark:text-slate-200 max-w-xl leading-relaxed"
+              >
+                {t.hero.tagline}{' '}
+                <span className="text-slate-600 dark:text-[#94a3b8]">
+                  · {t.hero.subAvailability}
+                </span>
+              </motion.p>
+            </div>
           </div>
 
           {/* 3. Specialty Rotating Focus + Concise Engineering Bio */}
-          <motion.div variants={itemVariants} className="space-y-2 max-w-xl">
+          <motion.div variants={itemVariants} className="space-y-2.5 max-w-xl w-full">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm sm:text-[15px] text-slate-700 dark:text-slate-200">
               <span className="font-semibold text-slate-900 dark:text-[#f1f5f9]">
                 {t.hero.specializedIn}:
               </span>
-              <span className="relative inline-flex items-center overflow-hidden min-h-[24px]">
+              <span className="relative inline-flex items-center overflow-hidden min-h-[24px] px-2.5 py-0.5 rounded-lg bg-[#0284ff]/8 dark:bg-[#0284ff]/14 border border-[#0284ff]/20">
                 <AnimatePresence mode="wait">
                   <motion.span
                     key={`${lang}-${currentRotatingWord}`}
@@ -444,7 +517,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                     animate={{ y: 0, opacity: 1 }}
                     exit={prefersReducedMotion ? undefined : { y: -8, opacity: 0 }}
                     transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
-                    className="font-bold text-[#0369a1] dark:text-[#38bdf8]"
+                    className="font-bold text-[#0369a1] dark:text-[#38bdf8] text-xs sm:text-[13px]"
                   >
                     {currentRotatingWord}
                   </motion.span>
@@ -457,8 +530,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </p>
           </motion.div>
 
-          {/* 4. Unified Calm Action Bar (1 Primary Anchor + 3 Cohesive Secondary Controls) */}
-          <motion.div variants={itemVariants} className="w-full pt-1.5">
+          {/* 4. Unified Calm Action Bar (HR & Freelance Conversion Paths) */}
+          <motion.div variants={itemVariants} className="w-full pt-1">
             <div className="w-full grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
               <MagneticButton
                 onClick={onExploreProjects}
@@ -520,7 +593,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
           </motion.div>
 
-          {/* 5. Unified Direct Contact & Social Channel Buttons */}
+          {/* 5. Unified Direct Contact & Verified Social Channel Buttons */}
           <motion.div
             variants={itemVariants}
             className="w-full pt-4 mt-1 border-t border-slate-200/80 dark:border-white/10 flex flex-wrap items-center gap-2"
@@ -529,7 +602,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               href={AHMED_CONFIG.socials.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#0f1117] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+              className="group inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-500/8 dark:bg-emerald-500/12 hover:bg-emerald-500/16 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/50 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <WhatsAppLogo
                 size={13}
@@ -586,6 +659,23 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               />
               <span>Instagram</span>
             </a>
+
+            {facebookUrl && (
+              <a
+                href={facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Facebook"
+                aria-label="Facebook"
+                className="group inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#0f1117] hover:bg-[#0284ff]/[0.06] dark:hover:bg-[#0284ff]/[0.1] text-slate-800 dark:text-slate-200 hover:text-[#0369a1] dark:hover:text-[#38bdf8] border border-slate-200 dark:border-white/12 hover:border-[#0284ff]/45 text-xs font-semibold whitespace-nowrap transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+              >
+                <FacebookLogo
+                  size={13}
+                  className="shrink-0 text-[#0369a1] dark:text-[#38bdf8] transition-transform duration-150 group-hover:scale-105"
+                />
+                <span>Facebook</span>
+              </a>
+            )}
           </motion.div>
         </motion.div>
 
@@ -616,8 +706,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </motion.div>
       </div>
 
-      {/* Full-Width 3-KPI Architectural Proof Row Below Hero Split */}
-      <div className="max-w-[1440px] mx-auto w-full mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-slate-200/80 dark:border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-5 relative z-10">
+      {/* 4-Tile Glassmorphic Bento Telemetry Row Below Overview Split */}
+      <div className="max-w-[1440px] mx-auto w-full mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 relative z-10">
         {kpis.map((kpi, idx) => {
           const KpiIcon = kpi.icon;
           const cardBody = (

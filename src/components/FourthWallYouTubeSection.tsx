@@ -84,9 +84,19 @@ export const FourthWallYouTubeSection: React.FC<FourthWallYouTubeSectionProps> =
                 rel="noopener noreferrer"
                 title={`${resolvedChannelTitle} (${resolvedHandle})`}
                 aria-label={`${resolvedChannelTitle} on YouTube (${resolvedHandle})`}
-                className="group relative w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
+                className="fourth-wall-avatar-trigger group relative w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284ff]"
               >
-                <div className="relative w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-[#0d1322] via-[#090c14] to-[#111827] border-2 border-slate-300/75 dark:border-white/20 group-hover:border-[#0284ff] transition-colors flex items-center justify-center shadow-md">
+                {/* Smooth Expanding Pulse Halo on Hover */}
+                <span
+                  aria-hidden="true"
+                  className="fourth-wall-pulse-ring absolute -inset-1.5 rounded-full bg-gradient-to-tr from-[#0284ff]/40 via-[#38bdf8]/35 to-red-500/40"
+                />
+                {/* Soft Ambient Border Glow */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-[3px] rounded-full opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300 bg-gradient-to-tr from-[#0284ff] via-[#38bdf8] to-red-500 blur-[4px]"
+                />
+                <div className="fourth-wall-avatar-shell relative w-full h-full rounded-full overflow-hidden bg-gradient-to-br from-[#0d1322] via-[#090c14] to-[#111827] border-2 border-slate-300/75 dark:border-white/25 group-hover:border-[#38bdf8] flex items-center justify-center shadow-md">
                   {activeAvatarUrl ? (
                     <>
                       {!avatarLoaded && (
@@ -101,7 +111,7 @@ export const FourthWallYouTubeSection: React.FC<FourthWallYouTubeSectionProps> =
                         referrerPolicy="no-referrer"
                         onLoad={() => setAvatarLoaded(true)}
                         onError={handleAvatarError}
-                        className={`w-full h-full rounded-full object-cover transition-opacity duration-300 ${
+                        className={`w-full h-full rounded-full object-cover transition-all duration-300 group-hover:scale-105 ${
                           avatarLoaded ? 'opacity-100' : 'opacity-0'
                         }`}
                       />
@@ -140,7 +150,7 @@ export const FourthWallYouTubeSection: React.FC<FourthWallYouTubeSectionProps> =
                         fill="#ffffff"
                         fontSize="12.5"
                         fontWeight="800"
-                        fontFamily="Outfit, system-ui, sans-serif"
+                        fontFamily="Manrope, system-ui, sans-serif"
                         letterSpacing="-0.5"
                       >
                         4W
@@ -152,7 +162,7 @@ export const FourthWallYouTubeSection: React.FC<FourthWallYouTubeSectionProps> =
                 {/* Crisp YouTube Play Mark */}
                 <span
                   aria-hidden="true"
-                  className="absolute -bottom-0.5 -end-0.5 w-6 h-6 rounded-full bg-red-600 text-white border-2 border-white dark:border-[#0f1117] flex items-center justify-center shadow-sm"
+                  className="absolute -bottom-0.5 -end-0.5 z-10 w-6 h-6 rounded-full bg-red-600 text-white border-2 border-white dark:border-[#0f1117] flex items-center justify-center shadow-sm transition-transform duration-200 group-hover:scale-110"
                 >
                   <Play size={9} fill="currentColor" className="ms-0.5" />
                 </span>
